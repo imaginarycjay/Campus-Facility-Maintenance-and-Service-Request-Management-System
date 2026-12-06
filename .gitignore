@@ -29,3 +29,6 @@ mobile/android/key.properties
 *.swp
 .DS_Store
 Thumbs.db
+
+# Local study / planning notes
+SAD/

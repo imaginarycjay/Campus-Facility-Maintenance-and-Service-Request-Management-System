@@ -3,6 +3,7 @@ from django.conf.urls.static import static
 from django.contrib import admin
 from django.db import connection
 from django.urls import include, path
+from django.views.generic import RedirectView
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.decorators import api_view, permission_classes
@@ -25,7 +26,9 @@ def health_check(request):
 
 
 urlpatterns = [
+    path("", RedirectView.as_view(pattern_name="portal-dashboard", permanent=False), name="root-redirect"),
     path("admin/", admin.site.urls),
+    path("portal/", include("web_portal.urls")),
     path("api/health/", health_check, name="api-health"),
     path("api/schema/", SpectacularAPIView.as_view(), name="api-schema"),
     path("api/docs/", SpectacularSwaggerView.as_view(url_name="api-schema"), name="api-docs"),

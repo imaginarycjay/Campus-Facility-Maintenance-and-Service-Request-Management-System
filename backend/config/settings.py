@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+from django.contrib.messages import constants as message_constants
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -33,6 +34,7 @@ INSTALLED_APPS = [
     "accounts",
     "facilities",
     "maintenance",
+    "web_portal",
 ]
 
 MIDDLEWARE = [
@@ -59,6 +61,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "web_portal.context_processors.portal_unread_notifications",
             ],
         },
     },
@@ -81,6 +84,10 @@ DATABASES = {
 
 # Custom User model with role-based access (Requester, Technician, Admin)
 AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "portal-login"
+MESSAGE_TAGS = {
+    message_constants.ERROR: "danger",
+}
 
 AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},

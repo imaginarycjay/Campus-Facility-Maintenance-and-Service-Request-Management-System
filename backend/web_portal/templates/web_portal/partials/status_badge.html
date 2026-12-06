@@ -1,0 +1,15 @@
+{% if status == 'SUBMITTED' %}
+  <span class="badge text-bg-secondary">Submitted</span>
+{% elif status == 'UNDER_REVIEW' %}
+  <span class="badge text-bg-info">Under Review</span>
+{% elif status == 'ASSIGNED' %}
+  <span class="badge text-bg-primary">Assigned</span>
+{% elif status == 'IN_PROGRESS' %}
+  <span class="badge text-bg-warning">In Progress</span>
+{% elif status == 'COMPLETED' %}
+  <span class="badge text-bg-success">Completed</span>
+{% elif status == 'CLOSED' %}
+  <span class="badge text-bg-dark">Closed</span>
+{% else %}
+  <span class="badge text-bg-light text-dark">{{ status }}</span>
+{% endif %}

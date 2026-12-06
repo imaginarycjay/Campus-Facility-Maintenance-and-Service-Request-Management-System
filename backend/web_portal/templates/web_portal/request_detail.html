@@ -1,0 +1,315 @@
+{% extends "web_portal/base.html" %}
+
+{% block title %}{{ sr.ticket_number }} — Campus Maintenance Admin Portal{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
+  <div>
+    <div class="d-flex align-items-center gap-2 mb-1">
+      <a href="{% url 'portal-request-list' %}" class="btn btn-sm btn-outline-secondary">
+        <i class="bi bi-arrow-left"></i> Back
+      </a>
+      <span class="badge text-bg-light border font-monospace fs-6">{{ sr.ticket_number }}</span>
+      {% include "web_portal/partials/status_badge.html" with status=sr.status %}
+      {% include "web_portal/partials/priority_badge.html" with priority=sr.priority %}
+    </div>
+    <h3 class="fw-bold mb-0 mt-2">{{ sr.title }}</h3>
+  </div>
+</div>
+
+<div class="row g-4">
+  <!-- Left Column: Details, Photos, Audit History -->
+  <div class="col-lg-8">
+    <!-- Issue Info -->
+    <div class="card mb-4">
+      <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-info-circle me-2 text-primary"></i>Request Details</h6>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <small class="text-muted d-block">Location</small>
+            <span class="fw-semibold">{{ sr.room.building.name }} ({{ sr.room.building.code }}) — Room {{ sr.room.room_number }}</span>
+            {% if sr.room.floor %}<small class="text-muted d-block">{{ sr.room.floor }} • {{ sr.room.get_room_type_display }}</small>{% endif %}
+          </div>
+          <div class="col-sm-6">
+            <small class="text-muted d-block">Category</small>
+            <span class="fw-semibold">{{ sr.category.name }}</span>
+          </div>
+          <div class="col-sm-6">
+            <small class="text-muted d-block">Requester</small>
+            <span class="fw-semibold">{{ sr.requester.full_name }}</span>
+            <small class="text-muted d-block">@{{ sr.requester.username }}{% if sr.requester.department %} • {{ sr.requester.department }}{% endif %}</small>
+          </div>
+          <div class="col-sm-6">
+            <small class="text-muted d-block">Assigned Technician</small>
+            {% if sr.assigned_technician %}
+              <span class="fw-semibold">{{ sr.assigned_technician.full_name }}</span>
+              <small class="text-muted d-block">{{ sr.assigned_technician.department }}</small>
+            {% else %}
+              <span class="text-muted fst-italic">Not yet assigned</span>
+            {% endif %}
+          </div>
+        </div>
+
+        <hr>
+        <small class="text-muted d-block mb-1">Issue Description</small>
+        <p class="mb-3">{{ sr.description|linebreaksbr }}</p>
+
+        {% if sr.work_notes %}
+          <div class="bg-light rounded-3 p-3 border">
+            <small class="text-muted fw-semibold d-block mb-1">Technician Work Notes</small>
+            <div>{{ sr.work_notes|linebreaksbr }}</div>
+          </div>
+        {% endif %}
+
+        <div class="row g-2 mt-3 pt-3 border-top small text-muted">
+          <div class="col-sm-4">Submitted: <strong>{{ sr.created_at|date:"M d, Y H:i" }}</strong></div>
+          <div class="col-sm-4">
+            Completed:
+            <strong>{% if sr.completed_at %}{{ sr.completed_at|date:"M d, Y H:i" }}{% else %}—{% endif %}</strong>
+          </div>
+          <div class="col-sm-4">
+            Turnaround:
+            <strong>{% if sr.turnaround_hours != None %}{{ sr.turnaround_hours }} hrs{% else %}In progress{% endif %}</strong>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Photographic Evidence -->
+    <div class="card mb-4">
+      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+        <h6 class="fw-bold mb-0"><i class="bi bi-images me-2 text-primary"></i>Before &amp; After Photographic Evidence</h6>
+        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#uploadPhotoBox">
+          <i class="bi bi-upload me-1"></i> Upload Photo
+        </button>
+      </div>
+      <div class="card-body">
+        <div class="collapse mb-3" id="uploadPhotoBox">
+          <form method="post" action="{% url 'portal-request-attachment' sr.pk %}" enctype="multipart/form-data" class="border rounded-3 p-3 bg-light">
+            {% csrf_token %}
+            <div class="row g-2 align-items-end">
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Type</label>
+                {{ attachment_form.attachment_type }}
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold mb-1">Image File</label>
+                {{ attachment_form.image }}
+              </div>
+              <div class="col-md-3">
+                <label class="form-label small fw-semibold mb-1">Caption</label>
+                {{ attachment_form.caption }}
+              </div>
+              <div class="col-md-2">
+                <button type="submit" class="btn btn-primary btn-sm w-100">Upload</button>
+              </div>
+            </div>
+          </form>
+        </div>
+
+        <div class="row g-3">
+          <div class="col-md-6">
+            <h6 class="small text-uppercase fw-bold text-muted mb-2">Before Maintenance ({{ before_attachments|length }})</h6>
+            <div class="row g-2">
+              {% for att in before_attachments %}
+                <div class="col-6">
+                  <div class="border rounded overflow-hidden bg-light">
+                    <img src="{{ att.image.url }}" alt="Before evidence" class="w-100 evidence-thumb"
+                         data-bs-toggle="modal" data-bs-target="#photoModal"
+                         data-photo-url="{{ att.image.url }}"
+                         data-photo-caption="{{ att.caption|default:'Before Maintenance' }} — uploaded by {{ att.uploaded_by.full_name }}">
+                    <div class="p-1 px-2 small text-truncate">{{ att.caption|default:"Before photo" }}</div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="col-12"><small class="text-muted">No 'Before' photos attached yet.</small></div>
+              {% endfor %}
+            </div>
+          </div>
+
+          <div class="col-md-6">
+            <h6 class="small text-uppercase fw-bold text-muted mb-2">After Maintenance ({{ after_attachments|length }})</h6>
+            <div class="row g-2">
+              {% for att in after_attachments %}
+                <div class="col-6">
+                  <div class="border rounded overflow-hidden bg-light">
+                    <img src="{{ att.image.url }}" alt="After evidence" class="w-100 evidence-thumb"
+                         data-bs-toggle="modal" data-bs-target="#photoModal"
+                         data-photo-url="{{ att.image.url }}"
+                         data-photo-caption="{{ att.caption|default:'After Maintenance' }} — uploaded by {{ att.uploaded_by.full_name }}">
+                    <div class="p-1 px-2 small text-truncate">{{ att.caption|default:"After photo" }}</div>
+                  </div>
+                </div>
+              {% empty %}
+                <div class="col-12"><small class="text-muted">No 'After' completion photos yet.</small></div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Auditable Status History -->
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-clock-history me-2 text-primary"></i>Auditable Status History</h6>
+      </div>
+      <div class="card-body">
+        {% for entry in sr.status_history.all %}
+          <div class="timeline-item">
+            <span class="timeline-dot"></span>
+            <div class="d-flex flex-wrap justify-content-between gap-1">
+              <div class="fw-semibold">
+                {% if entry.from_status %}
+                  {{ entry.get_from_status_display }} &rarr; {{ entry.get_to_status_display }}
+                {% else %}
+                  {{ entry.get_to_status_display }}
+                {% endif %}
+              </div>
+              <small class="text-muted">{{ entry.changed_at|date:"M d, Y H:i:s" }}</small>
+            </div>
+            <div class="small text-secondary">By {{ entry.changed_by.full_name }} ({{ entry.changed_by.get_role_display }})</div>
+            {% if entry.remarks %}<div class="small mt-1">{{ entry.remarks }}</div>{% endif %}
+          </div>
+        {% empty %}
+          <p class="text-muted mb-0">No history entries recorded.</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- Right Column: Workflow Action Panel -->
+  <div class="col-lg-4">
+    <div class="card">
+      <div class="card-header bg-white py-3">
+        <h6 class="fw-bold mb-0"><i class="bi bi-sliders me-2 text-primary"></i>Workflow Actions</h6>
+      </div>
+      <div class="card-body">
+        {% if sr.status == 'SUBMITTED' %}
+          <p class="small text-muted">Step 1: Verify the request details and move it to <strong>Under Review</strong> before assigning a technician.</p>
+          <form method="post" action="{% url 'portal-request-review' sr.pk %}">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Review Remarks (Optional)</label>
+              <textarea name="remarks" rows="2" class="form-control" placeholder="e.g., Verified room schedule..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-info text-white w-100 fw-semibold">
+              <i class="bi bi-check2-circle me-1"></i> Mark Under Review
+            </button>
+          </form>
+
+        {% elif sr.status == 'UNDER_REVIEW' or sr.status == 'ASSIGNED' %}
+          <p class="small text-muted">
+            {% if sr.status == 'UNDER_REVIEW' %}
+              Assign a technician and set priority to dispatch this job.
+            {% else %}
+              You may reassign this job to another technician or adjust priority.
+            {% endif %}
+          </p>
+          <form method="post" action="{% url 'portal-request-assign' sr.pk %}" class="mb-3">
+            {% csrf_token %}
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Technician</label>
+              {{ assign_form.technician }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Priority</label>
+              {{ assign_form.priority }}
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Assignment Remarks</label>
+              {{ assign_form.remarks }}
+            </div>
+            <button type="submit" class="btn btn-primary w-100 fw-semibold">
+              <i class="bi bi-person-check me-1"></i>
+              {% if sr.status == 'UNDER_REVIEW' %}Assign Technician{% else %}Update Assignment{% endif %}
+            </button>
+          </form>
+
+          {% if sr.status == 'ASSIGNED' %}
+            <hr>
+            <form method="post" action="{% url 'portal-request-transition' sr.pk %}">
+              {% csrf_token %}
+              <input type="hidden" name="to_status" value="IN_PROGRESS">
+              <button type="submit" class="btn btn-outline-warning w-100 btn-sm">
+                Start Work (Admin Override &rarr; In Progress)
+              </button>
+            </form>
+          {% endif %}
+
+        {% elif sr.status == 'IN_PROGRESS' %}
+          <p class="small text-muted">
+            Technician <strong>{{ sr.assigned_technician.full_name }}</strong> is currently working on this request (normally completed in Flutter, or via Admin override below).
+          </p>
+          <form method="post" action="{% url 'portal-request-transition' sr.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="to_status" value="COMPLETED">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Work Notes (Required)</label>
+              <textarea name="work_notes" rows="3" class="form-control" required placeholder="Describe the repair work performed...">{{ sr.work_notes }}</textarea>
+            </div>
+            <button type="submit" class="btn btn-success w-100 fw-semibold">
+              <i class="bi bi-check-lg me-1"></i> Mark Completed
+            </button>
+          </form>
+
+        {% elif sr.status == 'COMPLETED' %}
+          <p class="small text-muted">
+            Work is complete. The requester can acknowledge this in Flutter, or you can close the ticket here.
+          </p>
+          <form method="post" action="{% url 'portal-request-transition' sr.pk %}">
+            {% csrf_token %}
+            <input type="hidden" name="to_status" value="CLOSED">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Closure Remarks (Optional)</label>
+              <textarea name="remarks" rows="2" class="form-control" placeholder="Verified completion..."></textarea>
+            </div>
+            <button type="submit" class="btn btn-dark w-100 fw-semibold">
+              <i class="bi bi-archive me-1"></i> Acknowledge &amp; Close Ticket
+            </button>
+          </form>
+
+        {% else %}
+          <div class="alert alert-success mb-0">
+            <div class="fw-bold"><i class="bi bi-shield-check me-1"></i> Request Closed</div>
+            <small class="d-block mt-1">Closed on {{ sr.closed_at|date:"M d, Y H:i" }}</small>
+            {% if sr.turnaround_hours != None %}
+              <small class="d-block">Total turnaround: {{ sr.turnaround_hours }} hours</small>
+            {% endif %}
+          </div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Bootstrap Photo Lightbox Modal -->
+<div class="modal fade" id="photoModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h6 class="modal-title" id="photoModalCaption">Photographic Evidence</h6>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body text-center bg-dark">
+        <img id="photoModalImg" src="" alt="Full evidence" class="img-fluid rounded" style="max-height: 75vh;">
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  const photoModal = document.getElementById('photoModal');
+  if (photoModal) {
+    photoModal.addEventListener('show.bs.modal', function (event) {
+      const trigger = event.relatedTarget;
+      document.getElementById('photoModalImg').src = trigger.getAttribute('data-photo-url');
+      document.getElementById('photoModalCaption').textContent = trigger.getAttribute('data-photo-caption');
+    });
+  }
+</script>
+{% endblock %}

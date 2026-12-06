@@ -1,0 +1,221 @@
+{% extends "web_portal/base.html" %}
+
+{% block title %}Facilities Management — Campus Maintenance Admin Portal{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1">Campus Facilities &amp; Categories</h3>
+  <p class="text-muted mb-0">Configure buildings, rooms, and maintenance categories shown in the mobile app.</p>
+</div>
+
+<ul class="nav nav-tabs mb-4" role="tablist">
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'buildings' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-buildings" type="button">
+      Buildings ({{ buildings|length }})
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'rooms' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-rooms" type="button">
+      Rooms ({{ rooms|length }})
+    </button>
+  </li>
+  <li class="nav-item">
+    <button class="nav-link {% if active_tab == 'categories' %}active{% endif %}" data-bs-toggle="tab" data-bs-target="#tab-categories" type="button">
+      Categories ({{ categories|length }})
+    </button>
+  </li>
+</ul>
+
+<div class="tab-content">
+  <!-- Buildings Tab -->
+  <div class="tab-pane fade {% if active_tab == 'buildings' %}show active{% endif %}" id="tab-buildings">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Add Building</h6></div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="building">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Code</label>
+                {{ building_form.code }}
+                {% if building_form.code.errors %}<div class="text-danger small">{{ building_form.code.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Name</label>
+                {{ building_form.name }}
+                {% if building_form.name.errors %}<div class="text-danger small">{{ building_form.name.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Description</label>
+                {{ building_form.description }}
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Add Building</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>Code</th><th>Name</th><th>Rooms</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for b in buildings %}
+                  <tr>
+                    <td class="fw-bold">{{ b.code }}</td>
+                    <td>{{ b.name }}</td>
+                    <td>{{ b.room_count }}</td>
+                    <td>
+                      {% if b.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                      <form method="post" action="{% url 'portal-facility-toggle' 'building' b.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                          {% if b.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Rooms Tab -->
+  <div class="tab-pane fade {% if active_tab == 'rooms' %}show active{% endif %}" id="tab-rooms">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Add Room</h6></div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="room">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Building</label>
+                {{ room_form.building }}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Room Number</label>
+                {{ room_form.room_number }}
+                {% if room_form.room_number.errors %}<div class="text-danger small">{{ room_form.room_number.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Floor</label>
+                {{ room_form.floor }}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Room Type</label>
+                {{ room_form.room_type }}
+              </div>
+              {% if room_form.non_field_errors %}<div class="text-danger small mb-2">{{ room_form.non_field_errors|join:", " }}</div>{% endif %}
+              <button type="submit" class="btn btn-primary w-100">Add Room</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>Building</th><th>Room</th><th>Floor</th><th>Type</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for r in rooms %}
+                  <tr>
+                    <td class="fw-semibold">{{ r.building.code }}</td>
+                    <td>{{ r.room_number }}</td>
+                    <td>{{ r.floor|default:"—" }}</td>
+                    <td>{{ r.get_room_type_display }}</td>
+                    <td>
+                      {% if r.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                      <form method="post" action="{% url 'portal-facility-toggle' 'room' r.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                          {% if r.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Categories Tab -->
+  <div class="tab-pane fade {% if active_tab == 'categories' %}show active{% endif %}" id="tab-categories">
+    <div class="row g-4">
+      <div class="col-lg-4">
+        <div class="card">
+          <div class="card-header bg-white py-3"><h6 class="fw-bold mb-0">Add Maintenance Category</h6></div>
+          <div class="card-body">
+            <form method="post">
+              {% csrf_token %}
+              <input type="hidden" name="form_type" value="category">
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Category Name</label>
+                {{ category_form.name }}
+                {% if category_form.name.errors %}<div class="text-danger small">{{ category_form.name.errors|join:", " }}</div>{% endif %}
+              </div>
+              <div class="mb-3">
+                <label class="form-label small fw-semibold">Description</label>
+                {{ category_form.description }}
+              </div>
+              <button type="submit" class="btn btn-primary w-100">Add Category</button>
+            </form>
+          </div>
+        </div>
+      </div>
+      <div class="col-lg-8">
+        <div class="card">
+          <div class="card-body p-0">
+            <table class="table table-hover align-middle mb-0">
+              <thead class="table-light">
+                <tr><th>Category</th><th>Requests</th><th>Status</th><th></th></tr>
+              </thead>
+              <tbody>
+                {% for c in categories %}
+                  <tr>
+                    <td>
+                      <div class="fw-semibold">{{ c.name }}</div>
+                      <small class="text-muted">{{ c.description }}</small>
+                    </td>
+                    <td>{{ c.request_count }}</td>
+                    <td>
+                      {% if c.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
+                    </td>
+                    <td class="text-end">
+                      <form method="post" action="{% url 'portal-facility-toggle' 'category' c.pk %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-sm btn-outline-secondary">
+                          {% if c.is_active %}Deactivate{% else %}Activate{% endif %}
+                        </button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
