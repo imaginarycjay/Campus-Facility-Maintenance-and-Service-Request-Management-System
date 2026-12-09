@@ -123,7 +123,7 @@ class AuthRouter extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   const Text(
-                    'Maintenance Administrators manage queues, assignments, and reports through the Django Administrative Web Portal.',
+                    'Maintenance Administrators manage queues, assignments, and reports through the CampusFix Admin Web Portal.',
                     textAlign: TextAlign.center,
                     style: TextStyle(color: Color(0xFF475569)),
                   ),

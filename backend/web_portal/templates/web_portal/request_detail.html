@@ -241,7 +241,7 @@
 
         {% elif sr.status == 'IN_PROGRESS' %}
           <p class="small text-muted">
-            Technician <strong>{{ sr.assigned_technician.full_name }}</strong> is currently working on this request (normally completed in Flutter, or via Admin override below).
+            Technician <strong>{{ sr.assigned_technician.full_name }}</strong> is currently working on this request (normally completed in the mobile app, or via Admin override below).
           </p>
           <form method="post" action="{% url 'portal-request-transition' sr.pk %}">
             {% csrf_token %}
@@ -257,7 +257,7 @@
 
         {% elif sr.status == 'COMPLETED' %}
           <p class="small text-muted">
-            Work is complete. The requester can acknowledge this in Flutter, or you can close the ticket here.
+            Work is complete. The requester can acknowledge this in the mobile app, or you can close the ticket here.
           </p>
           <form method="post" action="{% url 'portal-request-transition' sr.pk %}">
             {% csrf_token %}

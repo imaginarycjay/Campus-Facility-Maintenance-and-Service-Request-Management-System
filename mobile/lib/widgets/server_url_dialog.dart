@@ -22,7 +22,7 @@ Future<void> showServerUrlDialog(BuildContext context) async {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Use http://127.0.0.1:8000 over USB (with adb reverse) or your PC Wi-Fi IP (e.g. http://10.128.104.223:8000).',
+                  'Enter the CampusFix server base URL (e.g. https://campus-maintenance-api.onrender.com).',
                   style: TextStyle(fontSize: 12, color: Color(0xFF475569)),
                 ),
                 const SizedBox(height: 12),
@@ -30,8 +30,8 @@ Future<void> showServerUrlDialog(BuildContext context) async {
                   controller: controller,
                   keyboardType: TextInputType.url,
                   decoration: const InputDecoration(
-                    labelText: 'Backend Base URL',
-                    hintText: 'http://127.0.0.1:8000',
+                    labelText: 'Server Base URL',
+                    hintText: 'https://campus-maintenance-api.onrender.com',
                   ),
                 ),
                 if (statusText != null) ...[
@@ -73,8 +73,8 @@ Future<void> showServerUrlDialog(BuildContext context) async {
                           testing = false;
                           statusOk = ok;
                           statusText = ok
-                              ? 'Connected to Django & PostgreSQL!'
-                              : 'Could not reach /api/health/ at that URL.';
+                              ? 'Connected to CampusFix server!'
+                              : 'Could not reach server at that URL.';
                         });
                       },
                 child: Text(testing ? 'Testing...' : 'Test & Save'),

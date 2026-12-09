@@ -190,4 +190,26 @@ class Notification(models.Model):
         return f"[{state}] {self.recipient.username}: {self.title}"
 
 
+class StoredMediaFile(models.Model):
+    """
+    PostgreSQL-backed binary file storage for uploaded media on ephemeral
+    containers (e.g., Render Free Tier). Keeps Before/After photos persistent
+    across restarts and spin-downs without external storage accounts.
+    """
+
+    name = models.CharField(max_length=255, unique=True, db_index=True)
+    content = models.BinaryField()
+    content_type = models.CharField(
+        max_length=100, default="application/octet-stream"
+    )
+    size = models.PositiveIntegerField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-updated_at"]
+
+    def __str__(self) -> str:
+        return f"{self.name} ({self.size} bytes)"
+
+
 SERVICE_REQUEST_STATUS_CHOICES = ServiceRequest.Status.choices

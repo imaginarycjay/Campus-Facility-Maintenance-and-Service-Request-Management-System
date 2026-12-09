@@ -137,22 +137,7 @@
       </li>
     </ul>
 
-    <hr class="border-secondary my-3">
-    <div class="small text-secondary text-uppercase fw-semibold px-2 mb-2" style="font-size: 0.7rem;">Developer Tools</div>
-    <ul class="nav flex-column gap-1 mb-3">
-      <li class="nav-item">
-        <a href="{% url 'api-docs' %}" target="_blank" class="nav-link">
-          <i class="bi bi-file-earmark-code"></i> Swagger API Docs
-        </a>
-      </li>
-      <li class="nav-item">
-        <a href="/admin/" target="_blank" class="nav-link">
-          <i class="bi bi-database-gear"></i> Django Admin
-        </a>
-      </li>
-    </ul>
-
-    <div class="border-top border-secondary pt-3 px-2">
+    <div class="border-top border-secondary pt-3 px-2 mt-3">
       <div class="small text-white fw-semibold text-truncate">{{ request.user.full_name }}</div>
       <div class="small text-secondary mb-2 text-truncate">{{ request.user.get_role_display }}</div>
       <form method="post" action="{% url 'portal-logout' %}">

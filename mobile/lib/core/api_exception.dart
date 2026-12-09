@@ -68,7 +68,7 @@ ApiException parseDioError(DioException error) {
     case DioExceptionType.receiveTimeout:
     case DioExceptionType.connectionError:
       return const ApiException(
-        message: 'Unable to reach the server. Check your connection or Server URL.',
+        message: 'Unable to reach the server. Please check your internet connection and try again.',
         isNetworkError: true,
       );
     case DioExceptionType.badResponse:

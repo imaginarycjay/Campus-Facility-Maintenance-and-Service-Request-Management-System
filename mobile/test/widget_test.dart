@@ -58,7 +58,7 @@ void main() {
     apiClient = ApiClient(storage: storage);
   });
 
-  testWidgets('LoginScreen validates empty fields and opens Server URL dialog', (tester) async {
+  testWidgets('LoginScreen validates empty fields and keeps server config hidden behind long-press', (tester) async {
     final auth = AuthProvider(storage: storage, apiClient: apiClient);
 
     await tester.pumpWidget(
@@ -68,6 +68,9 @@ void main() {
       ),
     );
 
+    // No visible dev server button in production UI
+    expect(find.byTooltip('Server URL Settings'), findsNothing);
+
     // Tap Sign In without entering credentials
     await tester.tap(find.widgetWithText(FilledButton, 'Sign In'));
     await tester.pump();
@@ -75,8 +78,8 @@ void main() {
     expect(find.text('Enter your username'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
 
-    // Open Server URL dialog
-    await tester.tap(find.byTooltip('Server URL Settings'));
+    // Hidden long-press on app icon still opens Server URL dialog
+    await tester.longPress(find.byIcon(Icons.handyman_outlined));
     await tester.pumpAndSettle();
     expect(find.text('API Server URL'), findsOneWidget);
   });

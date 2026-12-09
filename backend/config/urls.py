@@ -2,13 +2,16 @@ from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
 from django.db import connection
-from django.urls import include, path
+from django.http import Http404, HttpResponse
+from django.urls import include, path, re_path
 from django.views.generic import RedirectView
 from drf_spectacular.utils import extend_schema
 from drf_spectacular.views import SpectacularAPIView, SpectacularSwaggerView
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
+
+from maintenance.models import StoredMediaFile
 
 
 @extend_schema(
@@ -37,5 +40,20 @@ urlpatterns = [
     path("api/", include("maintenance.urls")),
 ]
 
-if settings.DEBUG:
+def serve_db_media(request, path: str):
+    """Serve PostgreSQL-persisted media files under /media/ on cloud hosts."""
+    normalized = path.replace("\\", "/").lstrip("/")
+    media_file = StoredMediaFile.objects.filter(name=normalized).first()
+    if media_file is None:
+        raise Http404("Media file not found.")
+    response = HttpResponse(bytes(media_file.content), content_type=media_file.content_type)
+    response["Cache-Control"] = "public, max-age=86400"
+    return response
+
+
+if settings.USE_DB_MEDIA_STORAGE:
+    urlpatterns += [
+        re_path(r"^media/(?P<path>.+)$", serve_db_media, name="db-media"),
+    ]
+elif settings.DEBUG:
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

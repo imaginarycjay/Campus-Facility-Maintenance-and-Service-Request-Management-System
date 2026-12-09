@@ -12,7 +12,14 @@ from rest_framework.test import APITestCase
 
 from facilities.models import Building, MaintenanceCategory, Room
 
-from .models import Notification, RequestAttachment, ServiceRequest, StatusHistory
+from .models import (
+    Notification,
+    RequestAttachment,
+    ServiceRequest,
+    StatusHistory,
+    StoredMediaFile,
+)
+from .storage import DatabaseMediaStorage
 
 User = get_user_model()
 TEMP_MEDIA_ROOT = tempfile.mkdtemp(prefix="campus_maint_test_media_")
@@ -326,3 +333,41 @@ class MaintenanceWorkflowAPITests(APITestCase):
         self.client.force_authenticate(user=self.requester1)
         req_report = self.client.get(reverse("reports-summary"))
         self.assertEqual(req_report.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_database_media_storage_persists_and_serves_image(self):
+        from config.urls import serve_db_media
+        from django.http import Http404
+        from django.test import RequestFactory
+
+        storage = DatabaseMediaStorage()
+        uploaded = make_test_image("db_check.png", color=(40, 120, 200))
+        saved_name = storage.save("requests/2026/12/db_check.png", uploaded)
+
+        self.assertTrue(storage.exists(saved_name))
+        self.assertGreater(storage.size(saved_name), 0)
+        self.assertEqual(storage.url(saved_name), f"/media/{saved_name}")
+        self.assertTrue(StoredMediaFile.objects.filter(name=saved_name).exists())
+
+        factory = RequestFactory()
+        req = factory.get(f"/media/{saved_name}")
+        res = serve_db_media(req, saved_name)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(res["Content-Type"], "image/png")
+        self.assertGreater(len(res.content), 0)
+
+        with self.assertRaises(Http404):
+            serve_db_media(factory.get("/media/missing.png"), "missing.png")
+
+        storage.delete(saved_name)
+        self.assertFalse(storage.exists(saved_name))
+
+    def test_seed_demo_data_populates_photos_idempotently(self):
+        from django.core.management import call_command
+
+        ServiceRequest.objects.all().delete()
+        call_command("seed_demo_data", verbosity=0)
+        self.assertEqual(ServiceRequest.objects.count(), 7)
+        self.assertEqual(RequestAttachment.objects.count(), 12)
+        # Running a second time stays idempotent
+        call_command("seed_demo_data", verbosity=0)
+        self.assertEqual(ServiceRequest.objects.count(), 7)

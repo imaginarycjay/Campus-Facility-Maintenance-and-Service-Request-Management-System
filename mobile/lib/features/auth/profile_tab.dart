@@ -79,14 +79,6 @@ class ProfileTab extends StatelessWidget {
                   title: const Text('Phone'),
                   subtitle: Text(user.phoneNumber.isEmpty ? 'Not provided' : user.phoneNumber),
                 ),
-                const Divider(height: 1),
-                ListTile(
-                  leading: const Icon(Icons.dns_outlined),
-                  title: const Text('Backend Server URL'),
-                  subtitle: Text(auth.baseUrl),
-                  trailing: const Icon(Icons.edit_outlined, size: 18),
-                  onTap: () => showServerUrlDialog(context),
-                ),
               ],
             ),
           ),
@@ -101,6 +93,15 @@ class ProfileTab extends StatelessWidget {
             label: const Text(
               'Sign Out',
               style: TextStyle(color: Color(0xFFDC2626), fontWeight: FontWeight.w600),
+            ),
+          ),
+          const SizedBox(height: 24),
+          GestureDetector(
+            onLongPress: () => showServerUrlDialog(context),
+            child: const Text(
+              'CampusFix v1.0.0',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
             ),
           ),
         ],

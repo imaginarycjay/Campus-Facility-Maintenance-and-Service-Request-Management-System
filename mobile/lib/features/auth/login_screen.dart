@@ -43,13 +43,6 @@ class _LoginScreenState extends State<LoginScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('CampusFix'),
-        actions: [
-          IconButton(
-            tooltip: 'Server URL Settings',
-            icon: const Icon(Icons.dns_outlined),
-            onPressed: () => showServerUrlDialog(context),
-          ),
-        ],
       ),
       body: SafeArea(
         child: Center(
@@ -65,10 +58,13 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        const Icon(
-                          Icons.handyman_outlined,
-                          size: 44,
-                          color: Color(0xFF1D4ED8),
+                        GestureDetector(
+                          onLongPress: () => showServerUrlDialog(context),
+                          child: const Icon(
+                            Icons.handyman_outlined,
+                            size: 44,
+                            color: Color(0xFF1D4ED8),
+                          ),
                         ),
                         const SizedBox(height: 12),
                         const Text(
@@ -168,12 +164,6 @@ class _LoginScreenState extends State<LoginScreen> {
                                   );
                                 },
                           child: const Text('New Student / Staff? Create Requester Account'),
-                        ),
-                        const Divider(height: 24),
-                        Text(
-                          'Server: ${auth.baseUrl}',
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                         ),
                       ],
                     ),
