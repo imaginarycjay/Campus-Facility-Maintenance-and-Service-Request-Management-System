@@ -3,7 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class SecureStorageService {
   static const String defaultBaseUrl = String.fromEnvironment(
     'API_BASE_URL',
-    defaultValue: 'http://127.0.0.1:8000',
+    defaultValue: 'https://campus-maintenance-api-cswm.onrender.com',
   );
   static const String _tokenKey = 'auth_token';
   static const String _baseUrlKey = 'api_base_url';
@@ -40,7 +40,10 @@ class SecureStorageService {
     }
     final normalized = normalizeBaseUrl(saved);
     if (defaultBaseUrl.startsWith('https://') &&
-        normalized == 'http://127.0.0.1:8000') {
+        (normalized.startsWith('http://127.0.0.1') ||
+            normalized.startsWith('http://localhost') ||
+            normalized.startsWith('http://10.') ||
+            normalized.startsWith('http://192.168.'))) {
       return defaultBaseUrl;
     }
     return normalized;

@@ -4,7 +4,6 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
-import '../../widgets/server_url_dialog.dart';
 
 class ProfileTab extends StatelessWidget {
   const ProfileTab({super.key});
@@ -96,13 +95,10 @@ class ProfileTab extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 24),
-          GestureDetector(
-            onLongPress: () => showServerUrlDialog(context),
-            child: const Text(
-              'CampusFix v1.0.0',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
-            ),
+          const Text(
+            'CampusFix v1.0.0',
+            textAlign: TextAlign.center,
+            style: TextStyle(fontSize: 12, color: Color(0xFF94A3B8)),
           ),
         ],
       ),

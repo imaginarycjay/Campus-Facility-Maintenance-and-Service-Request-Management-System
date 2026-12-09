@@ -2,7 +2,6 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../providers/auth_provider.dart';
-import '../../widgets/server_url_dialog.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -58,13 +57,10 @@ class _LoginScreenState extends State<LoginScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        GestureDetector(
-                          onLongPress: () => showServerUrlDialog(context),
-                          child: const Icon(
-                            Icons.handyman_outlined,
-                            size: 44,
-                            color: Color(0xFF1D4ED8),
-                          ),
+                        const Icon(
+                          Icons.handyman_outlined,
+                          size: 44,
+                          color: Color(0xFF1D4ED8),
                         ),
                         const SizedBox(height: 12),
                         const Text(
