@@ -50,7 +50,7 @@ def portal_login(request):
             messages.error(
                 request,
                 "The web portal is restricted to Maintenance Administrators. "
-                "Requesters and Technicians should sign in through the Flutter mobile app.",
+                "Requesters and Technicians should sign in through the CampusFix mobile app.",
             )
         else:
             login(request, user)
@@ -67,11 +67,15 @@ def portal_login(request):
     )
 
 
-@require_POST
 def portal_logout(request):
-    """Ends the administrator's Django session."""
-    logout(request)
-    messages.info(request, "You have been signed out of the Admin Web Portal.")
+    """Ends the administrator's Django session and handles cold-start GET reloads gracefully."""
+    if request.method == "POST":
+        logout(request)
+        messages.info(request, "You have been signed out of the Admin Web Portal.")
+        return redirect("portal-login")
+    if request.user.is_authenticated and request.user.is_maintenance_admin:
+        messages.info(request, "Session refreshed — please click Sign Out again.")
+        return redirect("portal-dashboard")
     return redirect("portal-login")
 
 
