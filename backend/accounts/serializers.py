@@ -22,17 +22,26 @@ class UserSerializer(serializers.ModelSerializer):
             "role_display",
             "department",
             "phone_number",
+            "avatar",
             "is_active",
         ]
         read_only_fields = ["id", "username", "role", "role_display", "is_active"]
 
 
+MAX_AVATAR_SIZE_BYTES = 5 * 1024 * 1024
+
+
 class ProfileUpdateSerializer(serializers.ModelSerializer):
-    """Allows authenticated users to update basic profile info (never their role)."""
+    """Allows authenticated users to update basic profile info and avatar (never their role)."""
 
     class Meta:
         model = User
-        fields = ["email", "first_name", "last_name", "department", "phone_number"]
+        fields = ["email", "first_name", "last_name", "department", "phone_number", "avatar"]
+
+    def validate_avatar(self, value):
+        if value and value.size > MAX_AVATAR_SIZE_BYTES:
+            raise serializers.ValidationError("Profile picture must not exceed 5 MB.")
+        return value
 
 
 class LoginSerializer(serializers.Serializer):

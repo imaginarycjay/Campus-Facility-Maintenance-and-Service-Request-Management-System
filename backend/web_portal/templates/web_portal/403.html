@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Access Denied — CampusFix Admin Portal</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'web_portal/img/campusfix-favicon.svg' %}">
+  <title>Access Denied — Diortho Admin Portal</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'web_portal/img/diortho-favicon.svg' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -26,7 +26,7 @@
       <h1 class="cf-auth-title" id="forbidden-heading">Administrator Access Required</h1>
       <p class="cf-auth-subtitle mb-4" style="line-height: 1.55;">
         Your account does not have Maintenance Administrator privileges to access the web portal.
-        Students, faculty, and technicians should use the CampusFix mobile application.
+        Students, faculty, and technicians should use the Diortho mobile application.
       </p>
 
       <form method="post" action="{% url 'portal-logout' %}">

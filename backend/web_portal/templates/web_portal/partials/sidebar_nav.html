@@ -134,4 +134,28 @@
       </ul>
     </div>
   </div>
+
+  <!-- Settings group -->
+  <div class="cf-nav-group">
+    <button type="button"
+            class="cf-nav-group-btn"
+            data-bs-toggle="collapse"
+            data-bs-target="#{{ nav_prefix }}NavSettings"
+            aria-expanded="{% if active_nav == 'profile' %}true{% else %}false{% endif %}"
+            aria-controls="{{ nav_prefix }}NavSettings">
+      <span>Settings</span>
+      <i class="bi bi-chevron-down cf-nav-chevron"></i>
+    </button>
+    <div class="collapse {% if active_nav == 'profile' %}show{% endif %}"
+         id="{{ nav_prefix }}NavSettings">
+      <ul class="cf-nav-sublist">
+        <li>
+          <a href="{% url 'portal-profile' %}"
+             class="cf-nav-sublink {% if active_nav == 'profile' %}is-active{% endif %}">
+            <span>Profile &amp; Security</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
 </nav>

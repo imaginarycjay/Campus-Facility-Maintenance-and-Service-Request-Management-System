@@ -1,10 +1,10 @@
 {% extends "web_portal/base.html" %}
 
-{% block title %}Facilities Management — Campus Maintenance Admin Portal{% endblock %}
+{% block title %}Facilities Management — Diortho Admin Portal{% endblock %}
 
 {% block content %}
 <div class="mb-4">
-  <h3 class="fw-bold mb-1">Campus Facilities &amp; Categories</h3>
+  <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Campus Facilities &amp; Categories</h3>
   <p class="text-muted mb-0">Configure buildings, rooms, and maintenance categories shown in the mobile app.</p>
 </div>
 
@@ -43,7 +43,7 @@
                 {% if building_form.code.errors %}<div class="text-danger small">{{ building_form.code.errors|join:", " }}</div>{% endif %}
               </div>
               <div class="mb-3">
-                <label class="form-label small fw-semibold">Name</label>
+                <label class="form-label small fw-semibold">Building Name</label>
                 {{ building_form.name }}
                 {% if building_form.name.errors %}<div class="text-danger small">{{ building_form.name.errors|join:", " }}</div>{% endif %}
               </div>
@@ -59,31 +59,49 @@
       <div class="col-lg-8">
         <div class="card">
           <div class="card-body p-0">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr><th>Code</th><th>Name</th><th>Rooms</th><th>Status</th><th></th></tr>
-              </thead>
-              <tbody>
-                {% for b in buildings %}
-                  <tr>
-                    <td class="fw-bold">{{ b.code }}</td>
-                    <td>{{ b.name }}</td>
-                    <td>{{ b.room_count }}</td>
-                    <td>
-                      {% if b.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
-                    </td>
-                    <td class="text-end">
-                      <form method="post" action="{% url 'portal-facility-toggle' 'building' b.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                          {% if b.is_active %}Deactivate{% else %}Activate{% endif %}
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Code</th><th>Name</th><th>Rooms</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for b in buildings %}
+                    <tr>
+                      <td class="fw-bold font-monospace">{{ b.code }}</td>
+                      <td>
+                        <div class="fw-medium">{{ b.name }}</div>
+                        {% if b.description %}<small class="text-muted">{{ b.description }}</small>{% endif %}
+                      </td>
+                      <td class="cf-tabular">{{ b.room_count }}</td>
+                      <td>
+                        {% if b.is_active %}<span class="cf-pill cf-pill--green">Active</span>{% else %}<span class="cf-pill cf-pill--neutral">Inactive</span>{% endif %}
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                          <button type="button"
+                                  class="btn btn-sm btn-outline-secondary"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#editFacilityModal"
+                                  data-kind="building"
+                                  data-action="{% url 'portal-facility-edit' 'building' b.pk %}"
+                                  data-code="{{ b.code }}"
+                                  data-name="{{ b.name }}"
+                                  data-description="{{ b.description }}">
+                            Edit
+                          </button>
+                          <form method="post" action="{% url 'portal-facility-toggle' 'building' b.pk %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                              {% if b.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -105,7 +123,7 @@
                 {{ room_form.building }}
               </div>
               <div class="mb-3">
-                <label class="form-label small fw-semibold">Room Number</label>
+                <label class="form-label small fw-semibold">Room Name / Number</label>
                 {{ room_form.room_number }}
                 {% if room_form.room_number.errors %}<div class="text-danger small">{{ room_form.room_number.errors|join:", " }}</div>{% endif %}
               </div>
@@ -126,32 +144,57 @@
       <div class="col-lg-8">
         <div class="card">
           <div class="card-body p-0">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr><th>Building</th><th>Room</th><th>Floor</th><th>Type</th><th>Status</th><th></th></tr>
-              </thead>
-              <tbody>
-                {% for r in rooms %}
-                  <tr>
-                    <td class="fw-semibold">{{ r.building.code }}</td>
-                    <td>{{ r.room_number }}</td>
-                    <td>{{ r.floor|default:"—" }}</td>
-                    <td>{{ r.get_room_type_display }}</td>
-                    <td>
-                      {% if r.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
-                    </td>
-                    <td class="text-end">
-                      <form method="post" action="{% url 'portal-facility-toggle' 'room' r.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                          {% if r.is_active %}Deactivate{% else %}Activate{% endif %}
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Building</th><th>Room</th><th>Floor</th><th>Type</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for r in rooms %}
+                    <tr>
+                      <td class="fw-semibold font-monospace">{{ r.building.code }}</td>
+                      <td class="fw-medium">{{ r.room_number }}</td>
+                      <td>{{ r.floor|default:"—" }}</td>
+                      <td>{{ r.get_room_type_display }}</td>
+                      <td>
+                        {% if r.is_active %}
+                          <span class="cf-pill cf-pill--green">Active</span>
+                        {% else %}
+                          <span class="cf-pill cf-pill--neutral">Inactive</span>
+                          {% if not r.building.is_active %}
+                            <div class="text-muted mt-1" style="font-size: 11px;">Building inactive</div>
+                          {% endif %}
+                        {% endif %}
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                          <button type="button"
+                                  class="btn btn-sm btn-outline-secondary"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#editFacilityModal"
+                                  data-kind="room"
+                                  data-action="{% url 'portal-facility-edit' 'room' r.pk %}"
+                                  data-building="{{ r.building_id }}"
+                                  data-room-number="{{ r.room_number }}"
+                                  data-floor="{{ r.floor }}"
+                                  data-room-type="{{ r.room_type }}">
+                            Edit
+                          </button>
+                          <form method="post" action="{% url 'portal-facility-toggle' 'room' r.pk %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit"
+                                    class="btn btn-sm btn-outline-secondary"
+                                    {% if not r.is_active and not r.building.is_active %}disabled title="Activate building {{ r.building.code }} first"{% endif %}>
+                              {% if r.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
@@ -185,37 +228,181 @@
       <div class="col-lg-8">
         <div class="card">
           <div class="card-body p-0">
-            <table class="table table-hover align-middle mb-0">
-              <thead class="table-light">
-                <tr><th>Category</th><th>Requests</th><th>Status</th><th></th></tr>
-              </thead>
-              <tbody>
-                {% for c in categories %}
-                  <tr>
-                    <td>
-                      <div class="fw-semibold">{{ c.name }}</div>
-                      <small class="text-muted">{{ c.description }}</small>
-                    </td>
-                    <td>{{ c.request_count }}</td>
-                    <td>
-                      {% if c.is_active %}<span class="badge text-bg-success">Active</span>{% else %}<span class="badge text-bg-secondary">Inactive</span>{% endif %}
-                    </td>
-                    <td class="text-end">
-                      <form method="post" action="{% url 'portal-facility-toggle' 'category' c.pk %}">
-                        {% csrf_token %}
-                        <button type="submit" class="btn btn-sm btn-outline-secondary">
-                          {% if c.is_active %}Deactivate{% else %}Activate{% endif %}
-                        </button>
-                      </form>
-                    </td>
-                  </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+            <div class="table-responsive">
+              <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                  <tr><th>Category</th><th>Requests</th><th>Status</th><th></th></tr>
+                </thead>
+                <tbody>
+                  {% for c in categories %}
+                    <tr>
+                      <td>
+                        <div class="fw-semibold">{{ c.name }}</div>
+                        <small class="text-muted">{{ c.description }}</small>
+                      </td>
+                      <td class="cf-tabular">{{ c.request_count }}</td>
+                      <td>
+                        {% if c.is_active %}<span class="cf-pill cf-pill--green">Active</span>{% else %}<span class="cf-pill cf-pill--neutral">Inactive</span>{% endif %}
+                      </td>
+                      <td class="text-end text-nowrap">
+                        <div class="d-inline-flex align-items-center justify-content-end gap-2">
+                          <button type="button"
+                                  class="btn btn-sm btn-outline-secondary"
+                                  data-bs-toggle="modal"
+                                  data-bs-target="#editFacilityModal"
+                                  data-kind="category"
+                                  data-action="{% url 'portal-facility-edit' 'category' c.pk %}"
+                                  data-name="{{ c.name }}"
+                                  data-description="{{ c.description }}">
+                            Edit
+                          </button>
+                          <form method="post" action="{% url 'portal-facility-toggle' 'category' c.pk %}" class="m-0">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-secondary">
+                              {% if c.is_active %}Deactivate{% else %}Activate{% endif %}
+                            </button>
+                          </form>
+                        </div>
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </div>
     </div>
   </div>
 </div>
+
+<!-- Shared Edit Facility Modal -->
+<div class="modal fade" id="editFacilityModal" tabindex="-1" aria-labelledby="editFacilityModalTitle" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content" style="border: 1px solid var(--cf-border); border-radius: 8px;">
+      <form method="post" id="editFacilityForm">
+        {% csrf_token %}
+        <div class="modal-header" style="border-bottom: 1px solid var(--cf-border-subtle);">
+          <h6 class="modal-title fw-bold" id="editFacilityModalTitle">Edit Facility</h6>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <!-- Building fields -->
+          <div id="editBuildingFields" class="d-none">
+            <div class="mb-3">
+              <label for="editBuildingCode" class="form-label small fw-semibold">Code</label>
+              <input type="text" name="code" id="editBuildingCode" maxlength="20" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="editBuildingName" class="form-label small fw-semibold">Building Name</label>
+              <input type="text" name="name" id="editBuildingName" maxlength="120" class="form-control" required>
+            </div>
+            <div class="mb-0">
+              <label for="editBuildingDescription" class="form-label small fw-semibold">Description</label>
+              <textarea name="description" id="editBuildingDescription" rows="2" class="form-control"></textarea>
+            </div>
+          </div>
+
+          <!-- Room fields -->
+          <div id="editRoomFields" class="d-none">
+            <div class="mb-3">
+              <label for="editRoomBuilding" class="form-label small fw-semibold">Building</label>
+              <select name="building" id="editRoomBuilding" class="form-select" required>
+                {% for b in buildings %}
+                  <option value="{{ b.pk }}">{{ b }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="mb-3">
+              <label for="editRoomNumber" class="form-label small fw-semibold">Room Name / Number</label>
+              <input type="text" name="room_number" id="editRoomNumber" maxlength="30" class="form-control" required>
+            </div>
+            <div class="mb-3">
+              <label for="editRoomFloor" class="form-label small fw-semibold">Floor</label>
+              <input type="text" name="floor" id="editRoomFloor" maxlength="30" class="form-control">
+            </div>
+            <div class="mb-0">
+              <label for="editRoomType" class="form-label small fw-semibold">Room Type</label>
+              <select name="room_type" id="editRoomType" class="form-select" required>
+                {% for value, label in room_type_choices %}
+                  <option value="{{ value }}">{{ label }}</option>
+                {% endfor %}
+              </select>
+            </div>
+          </div>
+
+          <!-- Category fields -->
+          <div id="editCategoryFields" class="d-none">
+            <div class="mb-3">
+              <label for="editCategoryName" class="form-label small fw-semibold">Category Name</label>
+              <input type="text" name="name" id="editCategoryName" maxlength="80" class="form-control" required>
+            </div>
+            <div class="mb-0">
+              <label for="editCategoryDescription" class="form-label small fw-semibold">Description</label>
+              <textarea name="description" id="editCategoryDescription" rows="2" class="form-control"></textarea>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer" style="border-top: 1px solid var(--cf-border-subtle);">
+          <button type="button" class="btn btn-outline-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm px-3">Save Changes</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const modal = document.getElementById("editFacilityModal");
+    if (!modal) return;
+    const form = document.getElementById("editFacilityForm");
+    const title = document.getElementById("editFacilityModalTitle");
+    const groups = {
+      building: document.getElementById("editBuildingFields"),
+      room: document.getElementById("editRoomFields"),
+      category: document.getElementById("editCategoryFields"),
+    };
+    const titles = {
+      building: "Edit Building",
+      room: "Edit Room",
+      category: "Edit Maintenance Category",
+    };
+
+    function setGroupEnabled(groupEl, enabled) {
+      groupEl.classList.toggle("d-none", !enabled);
+      groupEl.querySelectorAll("input, select, textarea").forEach(function (el) {
+        el.disabled = !enabled;
+      });
+    }
+
+    modal.addEventListener("show.bs.modal", function (event) {
+      const btn = event.relatedTarget;
+      if (!btn) return;
+      const kind = btn.getAttribute("data-kind");
+      form.action = btn.getAttribute("data-action") || "";
+      title.textContent = titles[kind] || "Edit Facility";
+
+      Object.keys(groups).forEach(function (k) {
+        setGroupEnabled(groups[k], k === kind);
+      });
+
+      if (kind === "building") {
+        document.getElementById("editBuildingCode").value = btn.getAttribute("data-code") || "";
+        document.getElementById("editBuildingName").value = btn.getAttribute("data-name") || "";
+        document.getElementById("editBuildingDescription").value = btn.getAttribute("data-description") || "";
+      } else if (kind === "room") {
+        document.getElementById("editRoomBuilding").value = btn.getAttribute("data-building") || "";
+        document.getElementById("editRoomNumber").value = btn.getAttribute("data-room-number") || "";
+        document.getElementById("editRoomFloor").value = btn.getAttribute("data-floor") || "";
+        document.getElementById("editRoomType").value = btn.getAttribute("data-room-type") || "";
+      } else if (kind === "category") {
+        document.getElementById("editCategoryName").value = btn.getAttribute("data-name") || "";
+        document.getElementById("editCategoryDescription").value = btn.getAttribute("data-description") || "";
+      }
+    });
+  })();
+</script>
 {% endblock %}

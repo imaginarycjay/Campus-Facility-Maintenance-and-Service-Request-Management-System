@@ -84,7 +84,8 @@ class WebPortalTests(TestCase):
         login_page = self.client.get(reverse("portal-login"))
         self.assertEqual(login_page.status_code, 200)
         self.assertContains(login_page, "cf-auth-card")
-        self.assertContains(login_page, "campusfix")
+        self.assertContains(login_page, "Diortho")
+        self.assertContains(login_page, "diortho-favicon.svg")
         self.assertContains(login_page, "web_portal/css/portal.css")
         self.assertNotContains(login_page, "bi-tools")
 
@@ -101,7 +102,7 @@ class WebPortalTests(TestCase):
             dash = self.client.get(reverse("portal-dashboard"))
             self.assertEqual(dash.status_code, 403)
             self.assertContains(dash, "cf-auth-card", status_code=403)
-            self.assertContains(dash, "campusfix", status_code=403)
+            self.assertContains(dash, "Diortho", status_code=403)
             self.client.logout()
 
     def test_admin_login_dashboard_and_request_filtering(self):
@@ -116,7 +117,9 @@ class WebPortalTests(TestCase):
         self.assertContains(dash, self.sr.ticket_number)
         self.assertContains(dash, "Juan Dela Cruz")
         self.assertContains(dash, "web_portal/css/portal.css")
-        self.assertContains(dash, "campusfix")
+        self.assertContains(dash, "cf-mobile-offcanvas")
+        self.assertContains(dash, 'aria-label="Ticket actions"')
+        self.assertContains(dash, "Diortho")
         self.assertContains(dash, "Operational")
         self.assertContains(dash, "Resolution Monitoring")
         self.assertEqual(dash.context["resolution_rate_pct"], 0)
@@ -268,7 +271,25 @@ class WebPortalTests(TestCase):
         toggle_res = self.client.post(reverse("portal-facility-toggle", args=["building", lib.pk]))
         self.assertEqual(toggle_res.status_code, 302)
         lib.refresh_from_db()
+        lib_room = Room.objects.get(building=lib, room_number="101")
         self.assertFalse(lib.is_active)
+        self.assertFalse(lib_room.is_active)
+
+        # Cannot activate a room while its building is inactive
+        blocked_room_toggle = self.client.post(
+            reverse("portal-facility-toggle", args=["room", lib_room.pk]),
+            follow=True,
+        )
+        self.assertContains(blocked_room_toggle, "Activate the building first")
+        lib_room.refresh_from_db()
+        self.assertFalse(lib_room.is_active)
+
+        # Reactivating the building reactivates its rooms
+        self.client.post(reverse("portal-facility-toggle", args=["building", lib.pk]))
+        lib.refresh_from_db()
+        lib_room.refresh_from_db()
+        self.assertTrue(lib.is_active)
+        self.assertTrue(lib_room.is_active)
 
         # Reports view & CSV export
         rep_res = self.client.get(reverse("portal-reports"))
@@ -292,3 +313,140 @@ class WebPortalTests(TestCase):
         self.assertEqual(
             Notification.objects.filter(recipient=self.admin, is_read=False).count(), 0
         )
+
+    def test_admin_can_edit_buildings_rooms_and_categories(self):
+        # Non-admin blocked
+        self.client.force_login(self.requester)
+        denied = self.client.post(
+            reverse("portal-facility-edit", args=["building", self.bldg.pk]),
+            {"code": "HACK", "name": "Nope"},
+        )
+        self.assertEqual(denied.status_code, 403)
+        self.client.logout()
+
+        # Admin edits Building name, code, description
+        self.client.force_login(self.admin)
+        bldg_edit = self.client.post(
+            reverse("portal-facility-edit", args=["building", self.bldg.pk]),
+            {
+                "code": "ENGG",
+                "name": "Engineering & IT Complex",
+                "description": "Main engineering labs",
+            },
+            follow=True,
+        )
+        self.assertEqual(bldg_edit.status_code, 200)
+        self.bldg.refresh_from_db()
+        self.assertEqual(self.bldg.name, "Engineering & IT Complex")
+        self.assertContains(bldg_edit, "Engineering &amp; IT Complex")
+
+        # Admin edits Room name/number, floor, and type
+        room_edit = self.client.post(
+            reverse("portal-facility-edit", args=["room", self.room.pk]),
+            {
+                "building": self.bldg.pk,
+                "room_number": "Lab 205-A",
+                "floor": "2nd Floor East",
+                "room_type": Room.RoomType.LABORATORY,
+            },
+            follow=True,
+        )
+        self.assertEqual(room_edit.status_code, 200)
+        self.room.refresh_from_db()
+        self.assertEqual(self.room.room_number, "Lab 205-A")
+        self.assertEqual(self.room.room_type, Room.RoomType.LABORATORY)
+
+        # Duplicate room in same building is rejected cleanly
+        other_room = Room.objects.create(
+            building=self.bldg, room_number="206", floor="2nd Floor"
+        )
+        dup_res = self.client.post(
+            reverse("portal-facility-edit", args=["room", other_room.pk]),
+            {
+                "building": self.bldg.pk,
+                "room_number": "Lab 205-A",
+                "floor": "2nd Floor",
+                "room_type": Room.RoomType.CLASSROOM,
+            },
+            follow=True,
+        )
+        self.assertEqual(dup_res.status_code, 200)
+        other_room.refresh_from_db()
+        self.assertEqual(other_room.room_number, "206")
+        self.assertContains(dup_res, "already exists")
+
+        # Admin edits Category name
+        cat_edit = self.client.post(
+            reverse("portal-facility-edit", args=["category", self.category.pk]),
+            {"name": "Electrical & Lighting", "description": "Breakers and bulbs"},
+            follow=True,
+        )
+        self.assertEqual(cat_edit.status_code, 200)
+        self.category.refresh_from_db()
+        self.assertEqual(self.category.name, "Electrical & Lighting")
+
+    def test_admin_profile_update_avatar_and_password_change(self):
+        profile_url = reverse("portal-profile")
+        remove_avatar_url = reverse("portal-profile-avatar-remove")
+
+        # Non-admin blocked
+        self.client.force_login(self.requester)
+        self.assertEqual(self.client.get(profile_url).status_code, 403)
+        self.client.logout()
+
+        # Admin views profile page
+        self.client.force_login(self.admin)
+        get_res = self.client.get(profile_url)
+        self.assertEqual(get_res.status_code, 200)
+        self.assertContains(get_res, "Profile &amp; Settings")
+        self.assertContains(get_res, "MS")
+
+        # Update profile details + upload avatar
+        update_res = self.client.post(
+            profile_url,
+            {
+                "form_type": "profile",
+                "first_name": "Elena",
+                "last_name": "Reyes",
+                "email": "elena.reyes@campus.edu",
+                "department": "Campus Facilities Office",
+                "phone_number": "0917-555-0199",
+                "avatar": make_portal_test_image("admin_avatar.png"),
+            },
+            follow=True,
+        )
+        self.assertEqual(update_res.status_code, 200)
+        self.assertContains(update_res, "Profile updated.")
+        self.admin.refresh_from_db()
+        self.assertEqual(self.admin.full_name, "Elena Reyes")
+        self.assertEqual(self.admin.email, "elena.reyes@campus.edu")
+        self.assertEqual(self.admin.department, "Campus Facilities Office")
+        self.assertTrue(bool(self.admin.avatar))
+
+        # Avatar image renders on dashboard topbar
+        dash_res = self.client.get(reverse("portal-dashboard"))
+        self.assertContains(dash_res, self.admin.avatar.url)
+
+        # Remove avatar cleanly
+        rm_res = self.client.post(remove_avatar_url, follow=True)
+        self.assertEqual(rm_res.status_code, 200)
+        self.assertContains(rm_res, "Profile picture removed.")
+        self.admin.refresh_from_db()
+        self.assertFalse(bool(self.admin.avatar))
+
+        # Change password & preserve active session
+        pw_res = self.client.post(
+            profile_url,
+            {
+                "form_type": "password",
+                "old_password": "Password123!",
+                "new_password1": "NewStrongPass99!",
+                "new_password2": "NewStrongPass99!",
+            },
+            follow=True,
+        )
+        self.assertEqual(pw_res.status_code, 200)
+        self.assertContains(pw_res, "Password updated successfully.")
+        self.assertEqual(self.client.get(profile_url).status_code, 200)
+        self.admin.refresh_from_db()
+        self.assertTrue(self.admin.check_password("NewStrongPass99!"))

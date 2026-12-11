@@ -18,6 +18,11 @@ urlpatterns = [
     ),
     path("facilities/", views.facilities_manage, name="portal-facilities"),
     path(
+        "facilities/<str:kind>/<int:pk>/edit/",
+        views.edit_facility,
+        name="portal-facility-edit",
+    ),
+    path(
         "facilities/<str:kind>/<int:pk>/toggle/",
         views.toggle_facility_active,
         name="portal-facility-toggle",
@@ -35,4 +40,6 @@ urlpatterns = [
         views.notifications_mark_all_read,
         name="portal-notifications-read-all",
     ),
+    path("profile/", views.profile_settings, name="portal-profile"),
+    path("profile/avatar/remove/", views.profile_remove_avatar, name="portal-profile-avatar-remove"),
 ]

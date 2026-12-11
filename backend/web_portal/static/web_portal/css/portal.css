@@ -1,5 +1,5 @@
 /* ==========================================================================
-   CampusFix Enterprise Design System (Okta-Inspired Architectural Monochrome
+   Diortho Enterprise Design System (Okta-Inspired Architectural Monochrome
    with Deep Forest Teal Accent)
    ========================================================================== */
 
@@ -39,14 +39,26 @@
   --bs-link-hover-color: #115e59;
 }
 
+@media (min-width: 992px) {
+  :root {
+    --cf-sidebar-width: clamp(204px, 18vw, 248px);
+  }
+}
+
 *,
 *::before,
 *::after {
   box-sizing: border-box;
 }
 
-html,
+html {
+  width: 100%;
+  max-width: 100%;
+}
+
 body {
+  width: 100%;
+  max-width: 100%;
   background-color: var(--cf-canvas);
   color: var(--cf-ink);
   font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
@@ -84,10 +96,16 @@ body {
 }
 
 .cf-brand-wordmark {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 700;
   letter-spacing: -0.035em;
   color: var(--cf-ink);
+}
+
+@media (min-width: 576px) {
+  .cf-brand-wordmark {
+    font-size: 19px;
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -97,6 +115,8 @@ body {
   position: sticky;
   top: 0;
   z-index: 1030;
+  width: 100%;
+  max-width: 100%;
   height: var(--cf-topbar-height);
   background-color: var(--cf-surface);
   border-bottom: 1px solid var(--cf-border);
@@ -119,7 +139,7 @@ body {
   }
   .cf-topbar-brand {
     width: var(--cf-sidebar-width);
-    padding-left: 24px;
+    padding-left: clamp(16px, 1.8vw, 24px);
     gap: 10px;
   }
 }
@@ -254,12 +274,46 @@ body {
   max-width: 150px;
 }
 
+.cf-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background-color: var(--cf-accent-soft);
+  color: var(--cf-accent);
+  border: 1px solid var(--cf-border);
+  font-weight: 700;
+  overflow: hidden;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.cf-avatar--sm {
+  width: 30px;
+  height: 30px;
+  font-size: 11.5px;
+}
+
+.cf-avatar--lg {
+  width: 72px;
+  height: 72px;
+  font-size: 22px;
+}
+
+.cf-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
 /* --------------------------------------------------------------------------
    Workspace Frame & Left Accordion Sidebar
    -------------------------------------------------------------------------- */
 .cf-shell {
   display: flex;
   width: 100%;
+  max-width: 100%;
   overflow-x: clip;
   min-height: calc(100vh - var(--cf-topbar-height));
 }
@@ -270,6 +324,37 @@ body {
   background-color: var(--cf-surface);
   border-right: 1px solid var(--cf-border);
   padding: 16px 12px;
+  position: sticky;
+  top: var(--cf-topbar-height);
+  height: calc(100vh - var(--cf-topbar-height));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cf-mobile-offcanvas {
+  --bs-offcanvas-width: min(304px, 84vw);
+  width: min(304px, 84vw) !important;
+  max-width: 84vw !important;
+  border-right: 1px solid var(--cf-border) !important;
+}
+
+.cf-mobile-offcanvas .offcanvas-header,
+.cf-mobile-offcanvas .offcanvas-body {
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
+}
+
+.cf-mobile-offcanvas .offcanvas-header {
+  padding: 14px 16px;
+}
+
+.cf-mobile-offcanvas .offcanvas-body {
+  padding: 16px 12px 24px;
+}
+
+.cf-nav-group {
+  min-width: 0;
 }
 
 .cf-nav-group + .cf-nav-group {
@@ -278,9 +363,11 @@ body {
 
 .cf-nav-group-btn {
   width: 100%;
+  min-width: 0;
   display: flex;
   align-items: center;
   justify-content: space-between;
+  gap: 8px;
   padding: 8px 12px;
   background: transparent;
   border: 0;
@@ -299,6 +386,7 @@ body {
 .cf-nav-chevron {
   font-size: 11px;
   color: var(--cf-ink-secondary);
+  flex-shrink: 0;
   transition: transform 0.16s ease;
 }
 
@@ -316,7 +404,9 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 7px 12px 7px 22px;
+  gap: 8px;
+  min-width: 0;
+  padding: 7px 12px 7px 20px;
   margin: 1px 0;
   border-radius: var(--cf-radius);
   font-size: 13px;
@@ -354,7 +444,13 @@ body {
   min-width: 0;
   max-width: 100%;
   background-color: var(--cf-canvas);
-  padding: 20px 16px 32px;
+  padding: 18px 14px 32px;
+}
+
+@media (min-width: 576px) {
+  .cf-main {
+    padding: 22px 20px 36px;
+  }
 }
 
 @media (min-width: 992px) {
@@ -364,7 +460,9 @@ body {
 }
 
 .cf-content-wrap {
-  max-width: 1220px;
+  width: 100%;
+  max-width: 1240px;
+  margin: 0 auto;
   min-width: 0;
 }
 
@@ -376,6 +474,7 @@ body {
   border: 1px solid var(--cf-border);
   border-radius: var(--cf-radius);
   box-shadow: none;
+  max-width: 100%;
   min-width: 0;
 }
 
@@ -549,22 +648,22 @@ body {
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.045em;
-  padding: 10px 16px;
+  padding: 10px 12px;
   border-top: 1px solid var(--cf-border-subtle);
   border-bottom: 1px solid var(--cf-border-subtle);
   white-space: nowrap;
 }
 
 .cf-table thead th:first-child {
-  padding-left: 20px;
+  padding-left: 16px;
 }
 
 .cf-table thead th:last-child {
-  padding-right: 20px;
+  padding-right: 16px;
 }
 
 .cf-table tbody td {
-  padding: 13px 16px;
+  padding: 12px 12px;
   border-bottom: 1px solid var(--cf-border-subtle);
   vertical-align: middle;
   font-size: 13.5px;
@@ -572,11 +671,32 @@ body {
 }
 
 .cf-table tbody td:first-child {
-  padding-left: 20px;
+  padding-left: 16px;
 }
 
 .cf-table tbody td:last-child {
-  padding-right: 20px;
+  padding-right: 16px;
+}
+
+@media (min-width: 768px) {
+  .cf-table thead th {
+    padding: 10px 16px;
+  }
+  .cf-table thead th:first-child {
+    padding-left: 20px;
+  }
+  .cf-table thead th:last-child {
+    padding-right: 20px;
+  }
+  .cf-table tbody td {
+    padding: 13px 16px;
+  }
+  .cf-table tbody td:first-child {
+    padding-left: 20px;
+  }
+  .cf-table tbody td:last-child {
+    padding-right: 20px;
+  }
 }
 
 .cf-table tbody tr:last-child td {
@@ -593,7 +713,7 @@ body {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
 }
 
 .cf-activity-row:hover {
@@ -605,6 +725,7 @@ body {
   font-weight: 500;
   color: var(--cf-ink);
   line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .cf-activity-meta {
@@ -822,19 +943,45 @@ body {
 }
 
 .nav-tabs {
-  border-bottom-color: var(--cf-border);
+  border-bottom: 1px solid var(--cf-border);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  gap: 4px;
+  scrollbar-width: none;
+}
+
+.nav-tabs::-webkit-scrollbar {
+  display: none;
 }
 
 .nav-tabs .nav-link {
   color: var(--cf-ink-secondary);
   font-weight: 500;
-  border-radius: var(--cf-radius) var(--cf-radius) 0 0;
+  font-size: 13.5px;
+  white-space: nowrap;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  padding: 10px 12px;
+  margin-bottom: -1px;
+  background: transparent;
+  transition: color 0.12s ease, border-color 0.12s ease;
+}
+
+.nav-tabs .nav-link:hover {
+  color: var(--cf-ink);
+  border-color: transparent;
+  border-bottom-color: var(--cf-border-strong);
 }
 
 .nav-tabs .nav-link.active {
   color: var(--cf-accent);
   font-weight: 600;
-  border-color: var(--cf-border) var(--cf-border) var(--cf-surface);
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--cf-accent);
 }
 
 .dropdown-menu {
@@ -868,6 +1015,22 @@ body {
   border-radius: var(--cf-radius);
   border-width: 1px;
   font-size: 13.5px;
+}
+
+.alert.alert-dismissible {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+}
+
+.alert.alert-dismissible .btn-close {
+  position: static;
+  padding: 4px;
+  margin: 0;
+  flex-shrink: 0;
+  box-shadow: none;
 }
 
 /* Status timeline & evidence thumbnails (used on request_detail.html) */

@@ -1,4 +1,4 @@
-from django.db import models
+from django.db import models, transaction
 
 
 class Building(models.Model):
@@ -12,6 +12,19 @@ class Building(models.Model):
 
     class Meta:
         ordering = ["code"]
+
+    def save(self, *args, **kwargs):
+        prev_active = None
+        if self.pk is not None:
+            prev_active = (
+                Building.objects.filter(pk=self.pk)
+                .values_list("is_active", flat=True)
+                .first()
+            )
+        with transaction.atomic():
+            super().save(*args, **kwargs)
+            if prev_active is not None and prev_active != self.is_active:
+                self.rooms.update(is_active=self.is_active)
 
     def __str__(self) -> str:
         return f"{self.code} - {self.name}"
@@ -47,6 +60,17 @@ class Room(models.Model):
                 name="unique_room_per_building",
             )
         ]
+
+    def save(self, *args, **kwargs):
+        if self.building_id:
+            building_is_active = (
+                Building.objects.filter(pk=self.building_id)
+                .values_list("is_active", flat=True)
+                .first()
+            )
+            if building_is_active is False:
+                self.is_active = False
+        super().save(*args, **kwargs)
 
     def __str__(self) -> str:
         return f"{self.building.code} {self.room_number}"

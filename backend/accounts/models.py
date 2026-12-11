@@ -23,6 +23,7 @@ class User(AbstractUser):
     )
     department = models.CharField(max_length=120, blank=True)
     phone_number = models.CharField(max_length=30, blank=True)
+    avatar = models.ImageField(upload_to="avatars/%Y/%m/", blank=True, null=True)
 
     @property
     def is_maintenance_admin(self) -> bool:
@@ -40,6 +41,13 @@ class User(AbstractUser):
     def full_name(self) -> str:
         name = f"{self.first_name} {self.last_name}".strip()
         return name or self.username
+
+    @property
+    def initials(self) -> str:
+        parts = [p[0].upper() for p in self.full_name.split() if p]
+        if len(parts) >= 2:
+            return f"{parts[0]}{parts[-1]}"
+        return (self.username[:2] if self.username else "?").upper()
 
     def __str__(self) -> str:
         return f"{self.username} ({self.get_role_display()})"

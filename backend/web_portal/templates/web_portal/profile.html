@@ -1,0 +1,202 @@
+{% extends "web_portal/base.html" %}
+
+{% block title %}Profile &amp; Settings — Diortho Admin Portal{% endblock %}
+
+{% block content %}
+<div class="mb-4">
+  <h3 class="fw-bold mb-1" style="letter-spacing: -0.02em;">Profile &amp; Settings</h3>
+  <p class="text-muted mb-0">Manage your administrator profile details, picture, and account password.</p>
+</div>
+
+<div class="row g-4">
+  <!-- Profile Details & Avatar -->
+  <div class="col-lg-7">
+    <section class="cf-card h-100" aria-labelledby="profile-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="profile-heading">Profile &amp; Picture</h2>
+        <span class="cf-pill cf-pill--teal">{{ request.user.get_role_display }}</span>
+      </div>
+
+      <div class="cf-card-body">
+        <!-- Avatar Header & Remove Action (kept outside the multipart profile form) -->
+        <div class="d-flex flex-wrap align-items-center justify-content-between gap-3 pb-4 mb-4"
+             style="border-bottom: 1px solid var(--cf-border-subtle);">
+          <div class="d-flex align-items-center gap-3 min-w-0">
+            <span class="cf-avatar cf-avatar--lg" id="avatarPreviewBox">
+              {% if request.user.avatar %}
+                <img src="{{ request.user.avatar.url }}" alt="{{ request.user.full_name }}" id="avatarPreviewImg">
+              {% else %}
+                <img src="" alt="" id="avatarPreviewImg" class="d-none">
+                <span id="avatarInitials">{{ request.user.initials }}</span>
+              {% endif %}
+            </span>
+            <div class="min-w-0">
+              <div class="fw-semibold text-truncate" style="font-size: 16px; color: var(--cf-ink);">
+                {{ request.user.full_name }}
+              </div>
+              <div class="cf-card-meta text-truncate">@{{ request.user.username }}</div>
+              <div class="cf-card-meta mt-1" id="avatarSelectedHint">PNG, JPG, or WEBP up to 5 MB.</div>
+            </div>
+          </div>
+
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <label for="avatarFileInput" class="btn btn-outline-secondary btn-sm mb-0" style="cursor: pointer;">
+              <i class="bi bi-camera me-1"></i> Change Photo
+            </label>
+            {% if request.user.avatar %}
+              <form method="post" action="{% url 'portal-profile-avatar-remove' %}" class="m-0">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-outline-secondary btn-sm text-danger">
+                  Remove Photo
+                </button>
+              </form>
+            {% endif %}
+          </div>
+        </div>
+
+        <!-- Profile Form -->
+        <form method="post" enctype="multipart/form-data" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="profile">
+          {{ profile_form.avatar }}
+          {% if profile_form.avatar.errors %}
+            <div class="text-danger small mb-3">{{ profile_form.avatar.errors|join:", " }}</div>
+          {% endif %}
+
+          <div class="row g-3">
+            <div class="col-sm-6">
+              <label for="{{ profile_form.first_name.id_for_label }}" class="form-label small fw-semibold">First Name</label>
+              {{ profile_form.first_name }}
+              {% if profile_form.first_name.errors %}
+                <div class="text-danger small mt-1">{{ profile_form.first_name.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label for="{{ profile_form.last_name.id_for_label }}" class="form-label small fw-semibold">Last Name</label>
+              {{ profile_form.last_name }}
+              {% if profile_form.last_name.errors %}
+                <div class="text-danger small mt-1">{{ profile_form.last_name.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label for="{{ profile_form.email.id_for_label }}" class="form-label small fw-semibold">Email Address</label>
+              {{ profile_form.email }}
+              {% if profile_form.email.errors %}
+                <div class="text-danger small mt-1">{{ profile_form.email.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label for="{{ profile_form.phone_number.id_for_label }}" class="form-label small fw-semibold">Phone Number</label>
+              {{ profile_form.phone_number }}
+              {% if profile_form.phone_number.errors %}
+                <div class="text-danger small mt-1">{{ profile_form.phone_number.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label for="{{ profile_form.department.id_for_label }}" class="form-label small fw-semibold">Department / Office</label>
+              {{ profile_form.department }}
+              {% if profile_form.department.errors %}
+                <div class="text-danger small mt-1">{{ profile_form.department.errors|join:", " }}</div>
+              {% endif %}
+            </div>
+
+            <div class="col-sm-6">
+              <label class="form-label small fw-semibold">Username</label>
+              <input type="text" class="form-control" value="@{{ request.user.username }}" disabled readonly>
+            </div>
+          </div>
+
+          <div class="mt-4 pt-3 d-flex justify-content-end" style="border-top: 1px solid var(--cf-border-subtle);">
+            <button type="submit" class="btn btn-primary px-4">Save Profile</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </div>
+
+  <!-- Password & Security -->
+  <div class="col-lg-5">
+    <section class="cf-card h-100" aria-labelledby="security-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="security-heading">Password &amp; Security</h2>
+      </div>
+      <div class="cf-card-body">
+        <form method="post" novalidate>
+          {% csrf_token %}
+          <input type="hidden" name="form_type" value="password">
+
+          {% if password_form.non_field_errors %}
+            <div class="alert alert-danger py-2 px-3 small mb-3">
+              {{ password_form.non_field_errors|join:" " }}
+            </div>
+          {% endif %}
+
+          <div class="mb-3">
+            <label for="{{ password_form.old_password.id_for_label }}" class="form-label small fw-semibold">Current Password</label>
+            {{ password_form.old_password }}
+            {% if password_form.old_password.errors %}
+              <div class="text-danger small mt-1">{{ password_form.old_password.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-3">
+            <label for="{{ password_form.new_password1.id_for_label }}" class="form-label small fw-semibold">New Password</label>
+            {{ password_form.new_password1 }}
+            {% if password_form.new_password1.errors %}
+              <div class="text-danger small mt-1">{{ password_form.new_password1.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ password_form.new_password2.id_for_label }}" class="form-label small fw-semibold">Confirm New Password</label>
+            {{ password_form.new_password2 }}
+            {% if password_form.new_password2.errors %}
+              <div class="text-danger small mt-1">{{ password_form.new_password2.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-outline-secondary w-100 fw-semibold">
+            Update Password
+          </button>
+        </form>
+      </div>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+  (function () {
+    const fileInput = document.getElementById("avatarFileInput");
+    const previewImg = document.getElementById("avatarPreviewImg");
+    const initialsEl = document.getElementById("avatarInitials");
+    const hintEl = document.getElementById("avatarSelectedHint");
+    if (!fileInput || !previewImg) return;
+
+    let currentObjectUrl = null;
+    fileInput.addEventListener("change", function () {
+      const file = fileInput.files && fileInput.files[0];
+      if (!file) return;
+      if (currentObjectUrl) {
+        URL.revokeObjectURL(currentObjectUrl);
+      }
+      currentObjectUrl = URL.createObjectURL(file);
+      previewImg.src = currentObjectUrl;
+      previewImg.alt = file.name;
+      previewImg.classList.remove("d-none");
+      if (initialsEl) {
+        initialsEl.classList.add("d-none");
+      }
+      if (hintEl) {
+        hintEl.textContent = "Selected: " + file.name + " (click Save Profile to apply)";
+        hintEl.style.color = "var(--cf-accent)";
+      }
+    });
+  })();
+</script>
+{% endblock %}

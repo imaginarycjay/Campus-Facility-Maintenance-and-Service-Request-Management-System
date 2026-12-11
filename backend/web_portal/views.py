@@ -2,7 +2,7 @@ import csv
 from datetime import timedelta
 
 from django.contrib import messages
-from django.contrib.auth import authenticate, get_user_model, login, logout
+from django.contrib.auth import authenticate, get_user_model, login, logout, update_session_auth_hash
 from django.core.exceptions import PermissionDenied as DjangoPermissionDenied
 from django.core.exceptions import ValidationError as DjangoValidationError
 from django.core.paginator import Paginator
@@ -25,6 +25,8 @@ from .forms import (
     BuildingForm,
     CategoryForm,
     PortalLoginForm,
+    PortalPasswordChangeForm,
+    ProfileUpdateForm,
     RoomForm,
 )
 
@@ -52,7 +54,7 @@ def portal_login(request):
             messages.error(
                 request,
                 "The web portal is restricted to Maintenance Administrators. "
-                "Requesters and Technicians should sign in through the CampusFix mobile app.",
+                "Requesters and Technicians should sign in through the Diortho mobile app.",
             )
         else:
             login(request, user)
@@ -339,6 +341,13 @@ def request_upload_attachment(request, pk: int):
     return redirect("portal-request-detail", pk=sr.pk)
 
 
+_FACILITY_MODEL_MAP = {
+    "building": (Building, BuildingForm, "buildings"),
+    "room": (Room, RoomForm, "rooms"),
+    "category": (MaintenanceCategory, CategoryForm, "categories"),
+}
+
+
 @admin_portal_required
 def facilities_manage(request):
     """Manage campus buildings, rooms, and maintenance categories."""
@@ -361,7 +370,13 @@ def facilities_manage(request):
             room_form = RoomForm(request.POST)
             if room_form.is_valid():
                 room = room_form.save()
-                messages.success(request, f"Room '{room}' added.")
+                if not room.is_active:
+                    messages.info(
+                        request,
+                        f"Room '{room}' added as inactive because building '{room.building.code}' is inactive.",
+                    )
+                else:
+                    messages.success(request, f"Room '{room}' added.")
                 return redirect("/portal/facilities/?tab=rooms")
         elif form_type == "category":
             active_tab = "categories"
@@ -370,6 +385,9 @@ def facilities_manage(request):
                 cat = category_form.save()
                 messages.success(request, f"Category '{cat.name}' added.")
                 return redirect("/portal/facilities/?tab=categories")
+
+    # Keep rooms synchronized if a building was previously deactivated
+    Room.objects.filter(building__is_active=False, is_active=True).update(is_active=False)
 
     buildings = Building.objects.annotate(room_count=Count("rooms")).order_by("code")
     rooms = Room.objects.select_related("building").order_by("building__code", "room_number")
@@ -389,29 +407,68 @@ def facilities_manage(request):
             "buildings": buildings,
             "rooms": rooms,
             "categories": categories,
+            "room_type_choices": Room.RoomType.choices,
         },
     )
 
 
 @admin_portal_required
 @require_POST
-def toggle_facility_active(request, kind: str, pk: int):
-    """Activates or deactivates a Building, Room, or MaintenanceCategory."""
-    model_map = {
-        "building": (Building, "buildings"),
-        "room": (Room, "rooms"),
-        "category": (MaintenanceCategory, "categories"),
-    }
-    if kind not in model_map:
+def edit_facility(request, kind: str, pk: int):
+    """Updates an existing Building, Room, or MaintenanceCategory."""
+    if kind not in _FACILITY_MODEL_MAP:
         messages.error(request, "Unknown facility type.")
         return redirect("portal-facilities")
 
-    model_cls, tab = model_map[kind]
+    model_cls, form_cls, tab = _FACILITY_MODEL_MAP[kind]
     obj = get_object_or_404(model_cls, pk=pk)
+    form = form_cls(request.POST, instance=obj)
+    if form.is_valid():
+        updated = form.save()
+        if kind == "room" and not updated.building.is_active:
+            messages.info(
+                request,
+                f"{updated} updated (remains inactive while building '{updated.building.code}' is inactive).",
+            )
+        else:
+            messages.success(request, f"{updated} updated.")
+    else:
+        for errs in form.errors.values():
+            for err in errs:
+                messages.error(request, err)
+    return redirect(f"/portal/facilities/?tab={tab}")
+
+
+@admin_portal_required
+@require_POST
+def toggle_facility_active(request, kind: str, pk: int):
+    """Activates or deactivates a Building, Room, or MaintenanceCategory."""
+    if kind not in _FACILITY_MODEL_MAP:
+        messages.error(request, "Unknown facility type.")
+        return redirect("portal-facilities")
+
+    model_cls, _, tab = _FACILITY_MODEL_MAP[kind]
+    obj = get_object_or_404(model_cls, pk=pk)
+
+    if kind == "room" and not obj.is_active and not obj.building.is_active:
+        messages.error(
+            request,
+            f"Cannot activate '{obj}' while building '{obj.building.code}' is inactive. Activate the building first.",
+        )
+        return redirect(f"/portal/facilities/?tab={tab}")
+
     obj.is_active = not obj.is_active
     obj.save(update_fields=["is_active"])
     state = "activated" if obj.is_active else "deactivated"
-    messages.success(request, f"{obj} {state}.")
+
+    if kind == "building":
+        room_count = obj.rooms.count()
+        if room_count:
+            messages.success(request, f"{obj} {state} ({room_count} room(s) also {state}).")
+        else:
+            messages.success(request, f"{obj} {state}.")
+    else:
+        messages.success(request, f"{obj} {state}.")
     return redirect(f"/portal/facilities/?tab={tab}")
 
 
@@ -530,3 +587,48 @@ def notifications_mark_all_read(request):
     ).update(is_read=True)
     messages.success(request, f"Marked {updated} notification(s) as read.")
     return redirect("portal-notifications")
+
+
+@admin_portal_required
+def profile_settings(request):
+    """Allows Maintenance Administrators to update profile details, avatar, and password."""
+    profile_form = ProfileUpdateForm(instance=request.user)
+    password_form = PortalPasswordChangeForm(user=request.user)
+
+    if request.method == "POST":
+        form_type = request.POST.get("form_type", "")
+        if form_type == "profile":
+            profile_form = ProfileUpdateForm(request.POST, request.FILES, instance=request.user)
+            if profile_form.is_valid():
+                profile_form.save()
+                messages.success(request, "Profile updated.")
+                return redirect("portal-profile")
+        elif form_type == "password":
+            password_form = PortalPasswordChangeForm(user=request.user, data=request.POST)
+            if password_form.is_valid():
+                user = password_form.save()
+                update_session_auth_hash(request, user)
+                messages.success(request, "Password updated successfully.")
+                return redirect("portal-profile")
+
+    return render(
+        request,
+        "web_portal/profile.html",
+        {
+            "active_nav": "profile",
+            "profile_form": profile_form,
+            "password_form": password_form,
+        },
+    )
+
+
+@admin_portal_required
+@require_POST
+def profile_remove_avatar(request):
+    """Clears the current administrator's profile picture."""
+    if request.user.avatar:
+        request.user.avatar.delete(save=True)
+        messages.success(request, "Profile picture removed.")
+    else:
+        messages.info(request, "No profile picture to remove.")
+    return redirect("portal-profile")

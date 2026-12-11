@@ -1,5 +1,6 @@
 from django import forms
 from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import PasswordChangeForm
 from django.db.models import Count, Q
 
 from facilities.models import Building, MaintenanceCategory, Room
@@ -123,7 +124,9 @@ class RoomForm(forms.ModelForm):
         fields = ["building", "room_number", "floor", "room_type"]
         widgets = {
             "building": forms.Select(attrs={"class": "form-select"}),
-            "room_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g., 203"}),
+            "room_number": forms.TextInput(
+                attrs={"class": "form-control", "placeholder": "e.g., 203 or Lab A"}
+            ),
             "floor": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g., 2nd Floor"}),
             "room_type": forms.Select(attrs={"class": "form-select"}),
         }
@@ -137,3 +140,42 @@ class CategoryForm(forms.ModelForm):
             "name": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g., Carpentry"}),
             "description": forms.Textarea(attrs={"class": "form-control", "rows": 2}),
         }
+
+
+class ProfileUpdateForm(forms.ModelForm):
+    """Allows Maintenance Administrators to update profile info and avatar."""
+
+    class Meta:
+        model = User
+        fields = ["first_name", "last_name", "email", "department", "phone_number", "avatar"]
+        widgets = {
+            "first_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "First name"}),
+            "last_name": forms.TextInput(attrs={"class": "form-control", "placeholder": "Last name"}),
+            "email": forms.EmailInput(attrs={"class": "form-control", "placeholder": "name@campus.edu"}),
+            "department": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g., Facilities Management"}),
+            "phone_number": forms.TextInput(attrs={"class": "form-control", "placeholder": "e.g., 0917-000-0000"}),
+            "avatar": forms.FileInput(
+                attrs={"class": "d-none", "accept": "image/*", "id": "avatarFileInput"}
+            ),
+        }
+
+    def clean_avatar(self):
+        avatar = self.cleaned_data.get("avatar")
+        if avatar and getattr(avatar, "size", 0) > MAX_ATTACHMENT_SIZE_BYTES:
+            raise forms.ValidationError("Profile picture must not exceed 5 MB.")
+        return avatar
+
+
+class PortalPasswordChangeForm(PasswordChangeForm):
+    """Password change form styled to match Diortho enterprise inputs."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        placeholders = {
+            "old_password": "Enter current password",
+            "new_password1": "Enter new password (min 8 chars)",
+            "new_password2": "Confirm new password",
+        }
+        for name, field in self.fields.items():
+            field.widget.attrs["class"] = "form-control"
+            field.widget.attrs["placeholder"] = placeholders.get(name, "")

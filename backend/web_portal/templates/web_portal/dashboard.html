@@ -1,6 +1,6 @@
 {% extends "web_portal/base.html" %}
 
-{% block title %}Dashboard — CampusFix Admin Portal{% endblock %}
+{% block title %}Dashboard — Diortho Admin Portal{% endblock %}
 
 {% block content %}
 <!-- Row 1: Overview & Status -->
@@ -153,31 +153,35 @@
       <thead>
         <tr>
           <th scope="col">Status</th>
-          <th scope="col">Ticket</th>
+          <th scope="col" class="d-none d-md-table-cell">Ticket</th>
           <th scope="col">Description</th>
-          <th scope="col">Location</th>
-          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+          <th scope="col" class="d-none d-md-table-cell">Location</th>
+          <th scope="col" class="text-end" aria-label="Ticket actions"></th>
         </tr>
       </thead>
       <tbody>
         {% for req in recent_unresolved %}
           <tr>
-            <td>{% include "web_portal/partials/status_badge.html" with status=req.status %}</td>
-            <td class="text-nowrap">
+            <td class="align-top align-md-middle">{% include "web_portal/partials/status_badge.html" with status=req.status %}</td>
+            <td class="text-nowrap d-none d-md-table-cell">
               <span class="font-monospace fw-semibold cf-tabular">{{ req.ticket_number }}</span>
             </td>
-            <td>
+            <td style="min-width: 0; overflow-wrap: anywhere;">
+              <div class="d-md-none font-monospace fw-semibold cf-tabular mb-1" style="font-size: 12px; color: var(--cf-ink-secondary);">
+                {{ req.ticket_number }}
+              </div>
               <div style="font-weight: 500; color: var(--cf-ink);">{{ req.title }}</div>
               <div class="cf-card-meta">
                 {{ req.category.name }}
+                <span class="d-md-none">&middot; {{ req.room }}</span>
                 {% if req.priority == 'URGENT' or req.priority == 'HIGH' %}
                   &middot; {{ req.get_priority_display }} priority
                 {% endif %}
               </div>
             </td>
-            <td class="text-nowrap" style="color: var(--cf-ink-secondary);">{{ req.room }}</td>
+            <td class="text-nowrap d-none d-md-table-cell" style="color: var(--cf-ink-secondary);">{{ req.room }}</td>
             <td class="text-end text-nowrap">
-              <div class="d-inline-flex align-items-center gap-2">
+              <div class="d-inline-flex align-items-center gap-1 gap-md-2">
                 <a href="{% url 'portal-request-detail' req.pk %}" class="cf-link-dark">View</a>
                 <div class="dropdown">
                   <button type="button"
@@ -229,7 +233,7 @@
       <div>
         {% for entry in recent_activity %}
           <div class="cf-activity-row">
-            <div class="min-w-0">
+            <div class="min-w-0 flex-grow-1">
               <div class="cf-activity-title">
                 <span class="font-monospace cf-tabular">{{ entry.service_request.ticket_number }}</span>
                 &middot; {{ entry.get_to_status_display }}:

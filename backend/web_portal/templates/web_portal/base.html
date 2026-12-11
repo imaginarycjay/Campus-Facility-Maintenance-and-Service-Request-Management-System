@@ -4,8 +4,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}CampusFix Admin Portal{% endblock %}</title>
-  <link rel="icon" type="image/svg+xml" href="{% static 'web_portal/img/campusfix-favicon.svg' %}">
+  <title>{% block title %}Diortho Admin Portal{% endblock %}</title>
+  <link rel="icon" type="image/svg+xml" href="{% static 'web_portal/img/diortho-favicon.svg' %}">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -60,11 +60,17 @@
                     class="cf-account-btn"
                     data-bs-toggle="dropdown"
                     aria-expanded="false">
+              <span class="cf-avatar cf-avatar--sm">
+                {% if request.user.avatar %}
+                  <img src="{{ request.user.avatar.url }}" alt="{{ request.user.full_name }}">
+                {% else %}
+                  {{ request.user.initials }}
+                {% endif %}
+              </span>
               <div class="d-none d-md-block">
                 <div class="cf-account-name text-truncate">{{ request.user.full_name }}</div>
                 <div class="cf-account-meta text-truncate">{{ request.user.email|default:request.user.get_role_display }}</div>
               </div>
-              <i class="bi bi-person-circle d-md-none fs-5 text-secondary"></i>
               <i class="bi bi-chevron-down" style="font-size: 11px; color: var(--cf-ink-secondary);"></i>
             </button>
 
@@ -73,6 +79,9 @@
                 <div class="fw-semibold" style="font-size: 13px;">{{ request.user.full_name }}</div>
                 <div class="text-muted" style="font-size: 11.5px;">{{ request.user.get_role_display }} · @{{ request.user.username }}</div>
               </div>
+              <a href="{% url 'portal-profile' %}" class="dropdown-item">
+                <i class="bi bi-person-gear me-2 text-secondary"></i>Profile &amp; Settings
+              </a>
               <a href="{% url 'portal-notifications' %}" class="dropdown-item d-flex align-items-center justify-content-between">
                 <span><i class="bi bi-bell me-2 text-secondary"></i>Notifications</span>
                 {% if unread_notifications_count > 0 %}
@@ -94,12 +103,12 @@
   </header>
 
   <!-- Mobile Navigation Drawer -->
-  <div class="offcanvas offcanvas-start no-print" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
+  <div class="offcanvas offcanvas-start cf-mobile-offcanvas no-print" tabindex="-1" id="mobileNav" aria-labelledby="mobileNavLabel">
     <div class="offcanvas-header border-bottom">
-      <a href="{% url 'portal-dashboard' %}" class="text-decoration-none" id="mobileNavLabel">
+      <a href="{% url 'portal-dashboard' %}" class="text-decoration-none min-w-0" id="mobileNavLabel">
         {% include "web_portal/partials/brand_logo.html" with logo_size=24 %}
       </a>
-      <button type="button" class="btn-close" data-bs-dismiss="offcanvas" aria-label="Close"></button>
+      <button type="button" class="btn-close flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close"></button>
     </div>
     <div class="offcanvas-body d-flex flex-column gap-3">
       <form method="get" action="{% url 'portal-request-list' %}" class="d-sm-none" role="search">
@@ -128,8 +137,8 @@
         {% if messages %}
           <div class="mb-3 no-print">
             {% for message in messages %}
-              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show py-2 px-3" role="alert">
-                {{ message }}
+              <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show" role="alert">
+                <div class="min-w-0 flex-grow-1">{{ message }}</div>
                 <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
               </div>
             {% endfor %}

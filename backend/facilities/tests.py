@@ -66,3 +66,25 @@ class FacilitiesAPITests(APITestCase):
 
         schema = self.client.get(reverse("api-schema"))
         self.assertEqual(schema.status_code, status.HTTP_200_OK)
+
+    def test_building_deactivation_cascades_to_rooms(self):
+        self.client.force_authenticate(user=self.admin)
+        detail_url = reverse("building-detail", args=[self.bldg.pk])
+
+        # Deactivating building automatically deactivates its rooms
+        patch_off = self.client.patch(detail_url, {"is_active": False}, format="json")
+        self.assertEqual(patch_off.status_code, status.HTTP_200_OK)
+        self.room.refresh_from_db()
+        self.assertFalse(self.room.is_active)
+
+        # Rooms added to an inactive building stay inactive
+        room_in_closed = Room.objects.create(building=self.bldg, room_number="202")
+        self.assertFalse(room_in_closed.is_active)
+
+        # Reactivating building reactivates its rooms
+        patch_on = self.client.patch(detail_url, {"is_active": True}, format="json")
+        self.assertEqual(patch_on.status_code, status.HTTP_200_OK)
+        self.room.refresh_from_db()
+        room_in_closed.refresh_from_db()
+        self.assertTrue(self.room.is_active)
+        self.assertTrue(room_in_closed.is_active)
