@@ -15,8 +15,9 @@ class PortalLoginForm(forms.Form):
         max_length=150,
         widget=forms.TextInput(
             attrs={
-                "class": "form-control form-control-lg",
+                "class": "form-control cf-auth-input",
                 "placeholder": "Enter admin username",
+                "autocomplete": "username",
                 "autofocus": True,
             }
         ),
@@ -24,8 +25,9 @@ class PortalLoginForm(forms.Form):
     password = forms.CharField(
         widget=forms.PasswordInput(
             attrs={
-                "class": "form-control form-control-lg",
+                "class": "form-control cf-auth-input cf-auth-input--password",
                 "placeholder": "Enter password",
+                "autocomplete": "current-password",
             }
         )
     )

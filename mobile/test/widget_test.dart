@@ -1,12 +1,14 @@
 import 'package:campus_maintenance/core/api_client.dart';
 import 'package:campus_maintenance/core/secure_storage.dart';
 import 'package:campus_maintenance/features/auth/login_screen.dart';
+import 'package:campus_maintenance/features/auth/register_screen.dart';
 import 'package:campus_maintenance/features/requester/my_requests_screen.dart';
 import 'package:campus_maintenance/features/technician/assigned_jobs_screen.dart';
 import 'package:campus_maintenance/features/technician/complete_job_screen.dart';
 import 'package:campus_maintenance/models/service_request.dart';
 import 'package:campus_maintenance/providers/auth_provider.dart';
 import 'package:campus_maintenance/providers/requests_provider.dart';
+import 'package:campus_maintenance/widgets/campusfix_logo.dart';
 import 'package:campus_maintenance/widgets/status_badge.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -68,7 +70,9 @@ void main() {
       ),
     );
 
-    // No dev server URL button or text in production UI
+    // Brand logo rendered without dev server URL button or text
+    expect(find.byType(CampusFixLogo), findsOneWidget);
+    expect(find.text('campusfix'), findsOneWidget);
     expect(find.byTooltip('Server URL Settings'), findsNothing);
     expect(find.textContaining('127.0.0.1'), findsNothing);
     expect(find.text('API Server URL'), findsNothing);
@@ -79,6 +83,27 @@ void main() {
 
     expect(find.text('Enter your username'), findsOneWidget);
     expect(find.text('Enter your password'), findsOneWidget);
+  });
+
+  testWidgets('RegisterScreen validates required fields and password length', (tester) async {
+    final auth = AuthProvider(storage: storage, apiClient: apiClient);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AuthProvider>.value(
+        value: auth,
+        child: const MaterialApp(home: RegisterScreen()),
+      ),
+    );
+
+    expect(find.text('Requester Registration'), findsOneWidget);
+
+    await tester.ensureVisible(find.widgetWithText(FilledButton, 'Register & Sign In'));
+    await tester.tap(find.widgetWithText(FilledButton, 'Register & Sign In'));
+    await tester.pump();
+
+    expect(find.text('Username is required'), findsOneWidget);
+    expect(find.text('Email is required'), findsOneWidget);
+    expect(find.text('Minimum 8 characters required'), findsOneWidget);
   });
 
   testWidgets('StatusBadge and PriorityBadge display labels', (tester) async {

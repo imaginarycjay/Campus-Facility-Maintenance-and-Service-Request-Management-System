@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import 'auth_widgets.dart';
 import 'register_screen.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -40,130 +42,117 @@ class _LoginScreenState extends State<LoginScreen> {
     final isSessionNotice = auth.sessionExpiredMessage != null;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('CampusFix'),
-      ),
+      backgroundColor: AppTheme.background,
       body: SafeArea(
         child: Center(
           child: SingleChildScrollView(
-            padding: const EdgeInsets.all(20),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Card(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        const Icon(
-                          Icons.handyman_outlined,
-                          size: 44,
-                          color: Color(0xFF1D4ED8),
-                        ),
-                        const SizedBox(height: 12),
-                        const Text(
-                          'Sign In',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w700),
-                        ),
-                        const SizedBox(height: 4),
-                        const Text(
-                          'Report campus facility issues and track maintenance progress.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(color: Color(0xFF475569), fontSize: 13),
-                        ),
-                        const SizedBox(height: 20),
-                        if (alertMessage != null) ...[
-                          Container(
-                            padding: const EdgeInsets.all(12),
-                            decoration: BoxDecoration(
-                              color: isSessionNotice
-                                  ? const Color(0xFFFEF3C7)
-                                  : const Color(0xFFFEE2E2),
-                              borderRadius: BorderRadius.circular(8),
-                              border: Border.all(
-                                color: isSessionNotice
-                                    ? const Color(0xFFF59E0B)
-                                    : const Color(0xFFF87171),
-                              ),
-                            ),
-                            child: Text(
-                              alertMessage,
-                              style: TextStyle(
-                                fontSize: 13,
-                                color: isSessionNotice
-                                    ? const Color(0xFF92400E)
-                                    : const Color(0xFF991B1B),
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 16),
-                        ],
-                        TextFormField(
-                          controller: _usernameCtrl,
-                          textInputAction: TextInputAction.next,
-                          decoration: const InputDecoration(
-                            labelText: 'Username',
-                            prefixIcon: Icon(Icons.person_outline),
-                          ),
-                          validator: (v) =>
-                              (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
-                        ),
-                        const SizedBox(height: 14),
-                        TextFormField(
-                          controller: _passwordCtrl,
-                          obscureText: _obscurePassword,
-                          textInputAction: TextInputAction.done,
-                          onFieldSubmitted: (_) => _submit(),
-                          decoration: InputDecoration(
-                            labelText: 'Password',
-                            prefixIcon: const Icon(Icons.lock_outline),
-                            suffixIcon: IconButton(
-                              icon: Icon(
-                                _obscurePassword
-                                    ? Icons.visibility_outlined
-                                    : Icons.visibility_off_outlined,
-                              ),
-                              onPressed: () =>
-                                  setState(() => _obscurePassword = !_obscurePassword),
-                            ),
-                          ),
-                          validator: (v) =>
-                              (v == null || v.isEmpty) ? 'Enter your password' : null,
-                        ),
-                        const SizedBox(height: 20),
-                        FilledButton(
-                          onPressed: auth.isBusy ? null : _submit,
-                          child: auth.isBusy
-                              ? const SizedBox(
-                                  height: 20,
-                                  width: 20,
-                                  child: CircularProgressIndicator(
-                                    strokeWidth: 2,
-                                    color: Colors.white,
-                                  ),
-                                )
-                              : const Text('Sign In'),
-                        ),
-                        const SizedBox(height: 12),
-                        TextButton(
-                          onPressed: auth.isBusy
-                              ? null
-                              : () {
-                                  auth.clearMessages();
-                                  Navigator.of(context).push(
-                                    MaterialPageRoute(
-                                      builder: (_) => const RegisterScreen(),
-                                    ),
-                                  );
-                                },
-                          child: const Text('New Student / Staff? Create Requester Account'),
-                        ),
-                      ],
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+            child: AuthCardFrame(
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Sign In',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.3,
+                        color: AppTheme.inkPrimary,
+                      ),
                     ),
-                  ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Report facility issues and track maintenance dispatch.',
+                      style: TextStyle(
+                        color: AppTheme.inkSecondary,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    if (alertMessage != null) ...[
+                      AuthAlertBanner(
+                        message: alertMessage,
+                        isWarning: isSessionNotice,
+                      ),
+                      const SizedBox(height: 16),
+                    ],
+                    const AuthFieldLabel('Username'),
+                    TextFormField(
+                      controller: _usernameCtrl,
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(
+                        hintText: 'e.g., requester1',
+                      ),
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'Enter your username' : null,
+                    ),
+                    const SizedBox(height: 14),
+                    const AuthFieldLabel('Password'),
+                    TextFormField(
+                      controller: _passwordCtrl,
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        hintText: '••••••••',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 20,
+                            color: AppTheme.inkMuted,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                      ),
+                      validator: (v) =>
+                          (v == null || v.isEmpty) ? 'Enter your password' : null,
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton(
+                      onPressed: auth.isBusy ? null : _submit,
+                      child: auth.isBusy
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Text('Sign In'),
+                    ),
+                    const SizedBox(height: 18),
+                    const Divider(height: 1),
+                    const SizedBox(height: 16),
+                    OutlinedButton(
+                      onPressed: auth.isBusy
+                          ? null
+                          : () {
+                              auth.clearMessages();
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const RegisterScreen(),
+                                ),
+                              );
+                            },
+                      child: const Text('Create Requester Account'),
+                    ),
+                    const SizedBox(height: 14),
+                    const Text(
+                      'Students & staff may register above. Technicians sign in with assigned credentials.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11.5,
+                        color: AppTheme.inkMuted,
+                        height: 1.4,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

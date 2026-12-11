@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import 'auth_widgets.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,6 +22,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _phoneCtrl = TextEditingController();
   final _passwordCtrl = TextEditingController();
   final _confirmCtrl = TextEditingController();
+  bool _obscurePassword = true;
+  bool _obscureConfirm = true;
 
   @override
   void dispose() {
@@ -56,91 +60,137 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
+      backgroundColor: AppTheme.background,
       appBar: AppBar(title: const Text('Create Requester Account')),
       body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(20),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 20),
+            child: AuthCardFrame(
+              showBrandHeader: false,
+              maxWidth: 460,
+              bodyPadding: const EdgeInsets.all(22),
               child: Form(
                 key: _formKey,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    if (auth.errorMessage != null) ...[
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: const Color(0xFFFEE2E2),
-                          borderRadius: BorderRadius.circular(8),
-                          border: Border.all(color: const Color(0xFFF87171)),
-                        ),
-                        child: Text(
-                          auth.errorMessage!,
-                          style: const TextStyle(color: Color(0xFF991B1B), fontSize: 13),
-                        ),
+                    const Text(
+                      'Requester Registration',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: -0.2,
+                        color: AppTheme.inkPrimary,
                       ),
-                      const SizedBox(height: 14),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Create a campus account to submit and track maintenance tickets.',
+                      style: TextStyle(fontSize: 13, color: AppTheme.inkSecondary),
+                    ),
+                    const SizedBox(height: 18),
+                    if (auth.errorMessage != null) ...[
+                      AuthAlertBanner(message: auth.errorMessage!),
+                      const SizedBox(height: 16),
                     ],
+                    const AuthFieldLabel('Username *'),
                     TextFormField(
                       controller: _usernameCtrl,
-                      decoration: const InputDecoration(labelText: 'Username *'),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(hintText: 'e.g., jdelacruz'),
                       validator: (v) =>
                           (v == null || v.trim().isEmpty) ? 'Username is required' : null,
                     ),
                     const SizedBox(height: 12),
                     Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Expanded(
-                          child: TextFormField(
-                            controller: _firstNameCtrl,
-                            decoration: const InputDecoration(labelText: 'First Name *'),
-                            validator: (v) =>
-                                (v == null || v.trim().isEmpty) ? 'Required' : null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const AuthFieldLabel('First Name *'),
+                              TextFormField(
+                                controller: _firstNameCtrl,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(hintText: 'First name'),
+                                validator: (v) =>
+                                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+                              ),
+                            ],
                           ),
                         ),
                         const SizedBox(width: 12),
                         Expanded(
-                          child: TextFormField(
-                            controller: _lastNameCtrl,
-                            decoration: const InputDecoration(labelText: 'Last Name *'),
-                            validator: (v) =>
-                                (v == null || v.trim().isEmpty) ? 'Required' : null,
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const AuthFieldLabel('Last Name *'),
+                              TextFormField(
+                                controller: _lastNameCtrl,
+                                textInputAction: TextInputAction.next,
+                                decoration: const InputDecoration(hintText: 'Last name'),
+                                validator: (v) =>
+                                    (v == null || v.trim().isEmpty) ? 'Required' : null,
+                              ),
+                            ],
                           ),
                         ),
                       ],
                     ),
                     const SizedBox(height: 12),
+                    const AuthFieldLabel('Campus Email *'),
                     TextFormField(
                       controller: _emailCtrl,
                       keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(labelText: 'Campus Email *'),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(hintText: 'name@campus.edu'),
                       validator: (v) {
                         if (v == null || v.trim().isEmpty) return 'Email is required';
                         if (!v.contains('@')) return 'Enter a valid email';
                         return null;
                       },
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    const Divider(height: 1),
+                    const SizedBox(height: 16),
+                    const AuthFieldLabel('Department / Program'),
                     TextFormField(
                       controller: _departmentCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Department / Program',
-                        hintText: 'e.g., BS Computer Science',
-                      ),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(hintText: 'e.g., BS Computer Science'),
                     ),
                     const SizedBox(height: 12),
+                    const AuthFieldLabel('Phone Number'),
                     TextFormField(
                       controller: _phoneCtrl,
                       keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(labelText: 'Phone Number'),
+                      textInputAction: TextInputAction.next,
+                      decoration: const InputDecoration(hintText: 'Optional contact number'),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 16),
+                    const Divider(height: 1),
+                    const SizedBox(height: 16),
+                    const AuthFieldLabel('Password (min 8 chars) *'),
                     TextFormField(
                       controller: _passwordCtrl,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Password (min 8 chars) *'),
+                      obscureText: _obscurePassword,
+                      textInputAction: TextInputAction.next,
+                      decoration: InputDecoration(
+                        hintText: 'At least 8 characters',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 20,
+                            color: AppTheme.inkMuted,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                      ),
                       validator: (v) {
                         if (v == null || v.length < 8) {
                           return 'Minimum 8 characters required';
@@ -149,10 +199,26 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       },
                     ),
                     const SizedBox(height: 12),
+                    const AuthFieldLabel('Confirm Password *'),
                     TextFormField(
                       controller: _confirmCtrl,
-                      obscureText: true,
-                      decoration: const InputDecoration(labelText: 'Confirm Password *'),
+                      obscureText: _obscureConfirm,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => _submit(),
+                      decoration: InputDecoration(
+                        hintText: 'Re-enter password',
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscureConfirm
+                                ? Icons.visibility_outlined
+                                : Icons.visibility_off_outlined,
+                            size: 20,
+                            color: AppTheme.inkMuted,
+                          ),
+                          onPressed: () =>
+                              setState(() => _obscureConfirm = !_obscureConfirm),
+                        ),
+                      ),
                       validator: (v) =>
                           v != _passwordCtrl.text ? 'Passwords do not match' : null,
                     ),
@@ -161,8 +227,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       onPressed: auth.isBusy ? null : _submit,
                       child: auth.isBusy
                           ? const SizedBox(
-                              height: 20,
-                              width: 20,
+                              height: 18,
+                              width: 18,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
                                 color: Colors.white,

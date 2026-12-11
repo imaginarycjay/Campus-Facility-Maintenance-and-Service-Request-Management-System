@@ -1,0 +1,137 @@
+<nav aria-label="Primary portal navigation">
+  <!-- Dashboard group -->
+  <div class="cf-nav-group">
+    {% with is_dash_group=active_nav|default:'dashboard' %}
+      <button type="button"
+              class="cf-nav-group-btn"
+              data-bs-toggle="collapse"
+              data-bs-target="#{{ nav_prefix }}NavDashboard"
+              aria-expanded="{% if is_dash_group == 'dashboard' or is_dash_group == 'notifications' %}true{% else %}false{% endif %}"
+              aria-controls="{{ nav_prefix }}NavDashboard">
+        <span>Dashboard</span>
+        <i class="bi bi-chevron-down cf-nav-chevron"></i>
+      </button>
+      <div class="collapse {% if is_dash_group == 'dashboard' or is_dash_group == 'notifications' %}show{% endif %}"
+           id="{{ nav_prefix }}NavDashboard">
+        <ul class="cf-nav-sublist">
+          <li>
+            <a href="{% url 'portal-dashboard' %}"
+               class="cf-nav-sublink {% if active_nav == 'dashboard' %}is-active{% endif %}">
+              <span>Overview</span>
+            </a>
+          </li>
+          <li>
+            <a href="{% url 'portal-notifications' %}"
+               class="cf-nav-sublink {% if active_nav == 'notifications' %}is-active{% endif %}">
+              <span>Notifications</span>
+              {% if unread_notifications_count > 0 %}
+                <span class="cf-nav-count cf-tabular">{{ unread_notifications_count }}</span>
+              {% endif %}
+            </a>
+          </li>
+        </ul>
+      </div>
+    {% endwith %}
+  </div>
+
+  <!-- Requests group -->
+  <div class="cf-nav-group">
+    <button type="button"
+            class="cf-nav-group-btn"
+            data-bs-toggle="collapse"
+            data-bs-target="#{{ nav_prefix }}NavRequests"
+            aria-expanded="{% if active_nav == 'requests' %}true{% else %}false{% endif %}"
+            aria-controls="{{ nav_prefix }}NavRequests">
+      <span>Requests</span>
+      <i class="bi bi-chevron-down cf-nav-chevron"></i>
+    </button>
+    <div class="collapse {% if active_nav == 'requests' %}show{% endif %}"
+         id="{{ nav_prefix }}NavRequests">
+      <ul class="cf-nav-sublist">
+        <li>
+          <a href="{% url 'portal-request-list' %}"
+             class="cf-nav-sublink {% if active_nav == 'requests' and request.GET.status != 'SUBMITTED' and request.GET.status != 'IN_PROGRESS' %}is-active{% endif %}">
+            <span>All Requests</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'portal-request-list' %}?status=SUBMITTED"
+             class="cf-nav-sublink {% if active_nav == 'requests' and request.GET.status == 'SUBMITTED' %}is-active{% endif %}">
+            <span>Pending Review</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'portal-request-list' %}?status=IN_PROGRESS"
+             class="cf-nav-sublink {% if active_nav == 'requests' and request.GET.status == 'IN_PROGRESS' %}is-active{% endif %}">
+            <span>In Progress</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Facilities group -->
+  <div class="cf-nav-group">
+    <button type="button"
+            class="cf-nav-group-btn"
+            data-bs-toggle="collapse"
+            data-bs-target="#{{ nav_prefix }}NavFacilities"
+            aria-expanded="{% if active_nav == 'facilities' %}true{% else %}false{% endif %}"
+            aria-controls="{{ nav_prefix }}NavFacilities">
+      <span>Facilities</span>
+      <i class="bi bi-chevron-down cf-nav-chevron"></i>
+    </button>
+    <div class="collapse {% if active_nav == 'facilities' %}show{% endif %}"
+         id="{{ nav_prefix }}NavFacilities">
+      <ul class="cf-nav-sublist">
+        <li>
+          <a href="{% url 'portal-facilities' %}?tab=buildings"
+             class="cf-nav-sublink {% if active_nav == 'facilities' and active_tab != 'rooms' and active_tab != 'categories' %}is-active{% endif %}">
+            <span>Buildings</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'portal-facilities' %}?tab=rooms"
+             class="cf-nav-sublink {% if active_nav == 'facilities' and active_tab == 'rooms' %}is-active{% endif %}">
+            <span>Rooms</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'portal-facilities' %}?tab=categories"
+             class="cf-nav-sublink {% if active_nav == 'facilities' and active_tab == 'categories' %}is-active{% endif %}">
+            <span>Categories</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Reports group -->
+  <div class="cf-nav-group">
+    <button type="button"
+            class="cf-nav-group-btn"
+            data-bs-toggle="collapse"
+            data-bs-target="#{{ nav_prefix }}NavReports"
+            aria-expanded="{% if active_nav == 'reports' %}true{% else %}false{% endif %}"
+            aria-controls="{{ nav_prefix }}NavReports">
+      <span>Reports</span>
+      <i class="bi bi-chevron-down cf-nav-chevron"></i>
+    </button>
+    <div class="collapse {% if active_nav == 'reports' %}show{% endif %}"
+         id="{{ nav_prefix }}NavReports">
+      <ul class="cf-nav-sublist">
+        <li>
+          <a href="{% url 'portal-reports' %}"
+             class="cf-nav-sublink {% if active_nav == 'reports' %}is-active{% endif %}">
+            <span>Analytics &amp; Turnaround</span>
+          </a>
+        </li>
+        <li>
+          <a href="{% url 'portal-reports-csv' %}" class="cf-nav-sublink">
+            <span>Export CSV</span>
+          </a>
+        </li>
+      </ul>
+    </div>
+  </div>
+</nav>

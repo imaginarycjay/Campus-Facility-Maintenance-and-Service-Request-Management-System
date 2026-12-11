@@ -4,12 +4,14 @@ import 'package:provider/provider.dart';
 import 'core/api_client.dart';
 import 'core/secure_storage.dart';
 import 'core/theme.dart';
+import 'features/auth/auth_widgets.dart';
 import 'features/auth/login_screen.dart';
 import 'features/requester/requester_shell.dart';
 import 'features/technician/technician_shell.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notifications_provider.dart';
 import 'providers/requests_provider.dart';
+import 'widgets/campusfix_logo.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -71,15 +73,17 @@ class AuthRouter extends StatelessWidget {
 
     if (auth.status == AuthStatus.initializing) {
       return const Scaffold(
+        backgroundColor: AppTheme.surface,
         body: Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CircularProgressIndicator(),
-              SizedBox(height: 14),
-              Text(
-                'CampusFix',
-                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+              CampusFixLogo(size: 32),
+              SizedBox(height: 20),
+              SizedBox(
+                width: 22,
+                height: 22,
+                child: CircularProgressIndicator(strokeWidth: 2.2),
               ),
             ],
           ),
@@ -99,38 +103,39 @@ class AuthRouter extends StatelessWidget {
       return const TechnicianShell();
     }
 
-    // Maintenance Administrators manage the system via the Django Web Portal
+    // Maintenance Administrators manage the system via the Web Portal
     return Scaffold(
-      appBar: AppBar(title: const Text('Administrator Account')),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Card(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
+      backgroundColor: AppTheme.background,
+      body: SafeArea(
+        child: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: AuthCardFrame(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(
-                    Icons.desktop_windows_outlined,
-                    size: 52,
-                    color: Color(0xFF1D4ED8),
-                  ),
-                  const SizedBox(height: 12),
-                  Text(
-                    'Signed in as ${user.fullName}',
-                    style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
-                  ),
-                  const SizedBox(height: 8),
                   const Text(
-                    'Maintenance Administrators manage queues, assignments, and reports through the CampusFix Admin Web Portal.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Color(0xFF475569)),
+                    'Administrator Account',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                      color: AppTheme.inkPrimary,
+                    ),
                   ),
-                  const SizedBox(height: 18),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Signed in as ${user.fullName}. Maintenance Administrators manage queues, technician assignments, and reports through the CampusFix Web Portal.',
+                    style: const TextStyle(
+                      color: AppTheme.inkSecondary,
+                      fontSize: 13.5,
+                      height: 1.45,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
                   OutlinedButton.icon(
                     onPressed: () => auth.logout(),
-                    icon: const Icon(Icons.logout),
+                    icon: const Icon(Icons.logout, size: 18),
                     label: const Text('Sign Out'),
                   ),
                 ],

@@ -1,0 +1,112 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../core/theme.dart';
+import '../../widgets/campusfix_logo.dart';
+
+/// Okta-inspired bordered auth card with an optional hairline brand header.
+class AuthCardFrame extends StatelessWidget {
+  final Widget child;
+  final bool showBrandHeader;
+  final double maxWidth;
+  final EdgeInsetsGeometry bodyPadding;
+
+  const AuthCardFrame({
+    super.key,
+    required this.child,
+    this.showBrandHeader = true,
+    this.maxWidth = 420,
+    this.bodyPadding = const EdgeInsets.fromLTRB(24, 24, 24, 22),
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: BoxConstraints(maxWidth: maxWidth),
+      child: Container(
+        decoration: BoxDecoration(
+          color: AppTheme.surface,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(color: AppTheme.border),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x0A19191B),
+              blurRadius: 10,
+              offset: Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (showBrandHeader) ...[
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Center(child: CampusFixLogo(size: 26)),
+              ),
+              const Divider(height: 1),
+            ],
+            Padding(
+              padding: bodyPadding,
+              child: child,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Crisp stacked field label above bordered inputs.
+class AuthFieldLabel extends StatelessWidget {
+  final String text;
+
+  const AuthFieldLabel(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Text(
+        text,
+        style: const TextStyle(
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: AppTheme.inkPrimary,
+        ),
+      ),
+    );
+  }
+}
+
+/// Hairline-bordered notice or error alert for auth flows.
+class AuthAlertBanner extends StatelessWidget {
+  final String message;
+  final bool isWarning;
+
+  const AuthAlertBanner({
+    super.key,
+    required this.message,
+    this.isWarning = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bg = isWarning ? AppTheme.warningBg : AppTheme.dangerBg;
+    final fg = isWarning ? AppTheme.warningInk : AppTheme.danger;
+    final border = isWarning ? const Color(0xFFF59E0B) : const Color(0xFFF3B8B5);
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: bg,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: border),
+      ),
+      child: Text(
+        message,
+        style: TextStyle(fontSize: 13, color: fg, height: 1.4),
+      ),
+    );
+  }
+}

@@ -1,11 +1,11 @@
 {% if priority == 'URGENT' %}
-  <span class="badge text-bg-danger">Urgent</span>
+  <span class="cf-pill cf-pill--red"><span class="cf-pill-dot"></span>Urgent</span>
 {% elif priority == 'HIGH' %}
-  <span class="badge text-bg-warning">High</span>
+  <span class="cf-pill cf-pill--amber"><span class="cf-pill-dot"></span>High</span>
 {% elif priority == 'MEDIUM' %}
-  <span class="badge text-bg-info">Medium</span>
+  <span class="cf-pill cf-pill--teal"><span class="cf-pill-dot"></span>Medium</span>
 {% elif priority == 'LOW' %}
-  <span class="badge text-bg-secondary">Low</span>
+  <span class="cf-pill cf-pill--neutral"><span class="cf-pill-dot"></span>Low</span>
 {% else %}
-  <span class="badge text-bg-light text-dark">{{ priority }}</span>
+  <span class="cf-pill cf-pill--neutral">{{ priority }}</span>
 {% endif %}

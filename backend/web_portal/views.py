@@ -1,4 +1,5 @@
 import csv
+from datetime import timedelta
 
 from django.contrib import messages
 from django.contrib.auth import authenticate, get_user_model, login, logout
@@ -8,11 +9,12 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from facilities.models import Building, MaintenanceCategory, Room
-from maintenance.models import Notification, RequestAttachment, ServiceRequest
+from maintenance.models import Notification, RequestAttachment, ServiceRequest, StatusHistory
 from maintenance.services import assign_service_request, transition_service_request
 from maintenance.views import build_report_summary_data
 
@@ -81,15 +83,44 @@ def portal_logout(request):
 
 @admin_portal_required
 def dashboard(request):
-    """Executive overview: KPI counts, technician workload, and recent unresolved requests."""
+    """Executive overview: KPI counts, technician workload, activity feed, and resolution gauge."""
     summary = build_report_summary_data()
-    recent_unresolved = (
+    queue_filter = request.GET.get("queue", "").strip().lower()
+
+    unresolved_qs = (
         ServiceRequest.objects.select_related(
             "room", "room__building", "category", "requester", "assigned_technician"
         )
         .exclude(status__in=[ServiceRequest.Status.COMPLETED, ServiceRequest.Status.CLOSED])
-        .order_by("-created_at", "-id")[:8]
     )
+    if queue_filter == "pending":
+        unresolved_qs = unresolved_qs.filter(
+            status__in=[ServiceRequest.Status.SUBMITTED, ServiceRequest.Status.UNDER_REVIEW]
+        )
+    elif queue_filter == "active":
+        unresolved_qs = unresolved_qs.filter(
+            status__in=[ServiceRequest.Status.ASSIGNED, ServiceRequest.Status.IN_PROGRESS]
+        )
+    else:
+        queue_filter = ""
+
+    recent_unresolved = unresolved_qs.order_by("-created_at", "-id")[:8]
+
+    active_jobs_count = summary["assigned_count"] + summary["in_progress_count"]
+    resolved_count = summary["completed_count"] + summary["closed_count"]
+    total_requests = summary["total_requests"]
+    resolution_rate_pct = round((resolved_count / total_requests) * 100) if total_requests else 0
+    arc_length = 276.46
+    gauge_dash_offset = f"{arc_length * (1 - (resolution_rate_pct / 100.0)):.2f}"
+
+    recent_7d_count = ServiceRequest.objects.filter(
+        created_at__gte=timezone.now() - timedelta(days=7)
+    ).count()
+    recent_activity = StatusHistory.objects.select_related(
+        "service_request", "changed_by"
+    ).order_by("-changed_at", "-id")[:5]
+    active_buildings_count = Building.objects.filter(is_active=True).count()
+
     return render(
         request,
         "web_portal/dashboard.html",
@@ -97,6 +128,15 @@ def dashboard(request):
             "active_nav": "dashboard",
             "summary": summary,
             "recent_unresolved": recent_unresolved,
+            "queue_filter": queue_filter,
+            "updated_at": timezone.localtime(),
+            "recent_7d_count": recent_7d_count,
+            "active_jobs_count": active_jobs_count,
+            "resolved_count": resolved_count,
+            "resolution_rate_pct": resolution_rate_pct,
+            "gauge_dash_offset": gauge_dash_offset,
+            "recent_activity": recent_activity,
+            "active_buildings_count": active_buildings_count,
         },
     )
 

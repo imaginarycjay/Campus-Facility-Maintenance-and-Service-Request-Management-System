@@ -1,176 +1,304 @@
 {% extends "web_portal/base.html" %}
 
-{% block title %}Dashboard — Campus Maintenance Admin Portal{% endblock %}
+{% block title %}Dashboard — CampusFix Admin Portal{% endblock %}
 
 {% block content %}
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-4 gap-2">
-  <div>
-    <h3 class="fw-bold mb-1">Maintenance Dashboard</h3>
-    <p class="text-muted mb-0">Live overview of campus service requests, technician workload, and resolution time.</p>
-  </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'portal-request-list' %}" class="btn btn-primary">
-      <i class="bi bi-list-task me-1"></i> View All Requests
-    </a>
-    <a href="{% url 'portal-reports' %}" class="btn btn-outline-secondary">
-      <i class="bi bi-bar-chart me-1"></i> Full Reports
-    </a>
-  </div>
-</div>
+<!-- Row 1: Overview & Status -->
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <section class="cf-card h-100" aria-labelledby="overview-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="overview-heading">Overview</h2>
+        <span class="cf-card-meta cf-tabular">Updated at {{ updated_at|date:"M j, Y, g:i:s A" }}</span>
+      </div>
+      <div class="cf-card-body">
+        <div class="row g-3 g-sm-4 pt-1">
+          <div class="col-6 col-sm-4">
+            <a href="{% url 'portal-request-list' %}" class="cf-kpi-label" title="View all maintenance service requests">
+              <span>Requests</span>
+              <i class="bi bi-info-circle-fill cf-kpi-info" aria-hidden="true"></i>
+            </a>
+            <div class="cf-kpi-value">{{ summary.total_requests }}</div>
+            <div class="cf-kpi-sub cf-tabular">
+              <span class="cf-kpi-trend">&#8599; {{ recent_7d_count }}</span>
+              <span class="d-block d-sm-inline">last 7 days</span>
+            </div>
+          </div>
 
-<!-- KPI Cards -->
-<div class="row g-3 mb-4">
-  <div class="col-6 col-xl">
-    <div class="card kpi-card h-100">
-      <div class="card-body">
-        <div class="text-muted small fw-semibold text-uppercase">Total Requests</div>
-        <div class="fs-2 fw-bold mt-1">{{ summary.total_requests }}</div>
-        <div class="small text-secondary">All recorded tickets</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl">
-    <div class="card kpi-card h-100 border-start border-4 border-info">
-      <div class="card-body">
-        <div class="text-muted small fw-semibold text-uppercase">Pending Review</div>
-        <div class="fs-2 fw-bold mt-1 text-info">{{ summary.pending_count }}</div>
-        <div class="small text-secondary">Submitted / Under Review</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl">
-    <div class="card kpi-card h-100 border-start border-4 border-warning">
-      <div class="card-body">
-        <div class="text-muted small fw-semibold text-uppercase">Active Jobs</div>
-        <div class="fs-2 fw-bold mt-1 text-warning">{{ summary.assigned_count|add:summary.in_progress_count }}</div>
-        <div class="small text-secondary">Assigned / In Progress</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-6 col-xl">
-    <div class="card kpi-card h-100 border-start border-4 border-success">
-      <div class="card-body">
-        <div class="text-muted small fw-semibold text-uppercase">Resolved</div>
-        <div class="fs-2 fw-bold mt-1 text-success">{{ summary.completed_count|add:summary.closed_count }}</div>
-        <div class="small text-secondary">{{ summary.completed_count }} completed, {{ summary.closed_count }} closed</div>
-      </div>
-    </div>
-  </div>
-  <div class="col-12 col-xl">
-    <div class="card kpi-card h-100 border-start border-4 border-primary">
-      <div class="card-body">
-        <div class="text-muted small fw-semibold text-uppercase">Avg Turnaround</div>
-        <div class="fs-2 fw-bold mt-1 text-primary">
-          {% if summary.average_turnaround_hours != None %}
-            {{ summary.average_turnaround_hours }}h
-          {% else %}
-            —
-          {% endif %}
+          <div class="col-6 col-sm-4">
+            <a href="{% url 'portal-request-list' %}?status=SUBMITTED" class="cf-kpi-label" title="Tickets awaiting triage or assignment">
+              <span>Pending Review</span>
+              <i class="bi bi-info-circle-fill cf-kpi-info" aria-hidden="true"></i>
+            </a>
+            <div class="cf-kpi-value">{{ summary.pending_count }}</div>
+            <div class="cf-kpi-sub">
+              <div>Submitted / review</div>
+              <a href="{% url 'portal-request-list' %}?status=SUBMITTED" class="cf-link">Review queue</a>
+            </div>
+          </div>
+
+          <div class="col-12 col-sm-4">
+            <a href="{% url 'portal-request-list' %}?status=IN_PROGRESS" class="cf-kpi-label" title="Assigned and active technician jobs">
+              <span>Active Jobs</span>
+            </a>
+            <div class="cf-kpi-value">{{ active_jobs_count }}</div>
+            <div class="cf-kpi-sub cf-tabular">
+              {{ summary.assigned_count }} assigned &middot; {{ summary.in_progress_count }} active
+            </div>
+          </div>
         </div>
-        <div class="small text-secondary">Submission to completion</div>
       </div>
-    </div>
+    </section>
   </div>
-</div>
 
-<div class="row g-4">
-  <!-- Technician Workload -->
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0"><i class="bi bi-people me-2 text-primary"></i>Technician Workload</h6>
-        <span class="badge text-bg-light">{{ summary.technician_workload|length }} active staff</span>
+  <div class="col-xl-5">
+    <section class="cf-card h-100" aria-labelledby="status-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="status-heading">Status</h2>
       </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Technician</th>
-                <th class="text-center">Active</th>
-                <th class="text-center">Completed</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for tech in summary.technician_workload %}
-                <tr>
-                  <td>
-                    <div class="fw-semibold">{{ tech.full_name }}</div>
-                    <small class="text-muted">@{{ tech.username }}</small>
-                  </td>
-                  <td class="text-center">
-                    <span class="badge rounded-pill {% if tech.active_count > 2 %}text-bg-warning{% else %}text-bg-primary{% endif %}">
-                      {{ tech.active_count }}
-                    </span>
-                  </td>
-                  <td class="text-center">
-                    <span class="badge rounded-pill text-bg-success">{{ tech.completed_count }}</span>
-                  </td>
-                  <td class="text-end">
-                    <a href="{% url 'portal-request-list' %}?technician={{ tech.id }}" class="btn btn-sm btn-outline-secondary">
-                      Jobs
+      <div class="cf-card-body">
+        <div class="row g-3 pt-1">
+          <div class="col-sm-5">
+            <div class="cf-status-subtitle" style="color: var(--cf-accent);">Portal service</div>
+            <div>
+              <span class="cf-pill cf-pill--operational">Operational</span>
+            </div>
+          </div>
+
+          <div class="col-sm-7">
+            <a href="{% url 'portal-reports' %}" class="cf-status-subtitle">Technicians</a>
+            {% if summary.technician_workload %}
+              <div class="d-flex flex-column gap-1">
+                {% for tech in summary.technician_workload|slice:":3" %}
+                  <div class="d-flex align-items-center justify-content-between gap-2" style="font-size: 13px;">
+                    <a href="{% url 'portal-request-list' %}?technician={{ tech.id }}"
+                       class="text-decoration-none text-truncate"
+                       style="color: var(--cf-ink); font-weight: 500;">
+                      {{ tech.full_name }}
                     </a>
-                  </td>
-                </tr>
-              {% empty %}
-                <tr>
-                  <td colspan="4" class="text-center text-muted py-4">No active technicians found.</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+                    <span class="cf-card-meta cf-tabular flex-shrink-0">
+                      {{ tech.active_count }} active &middot; {{ tech.completed_count }} done
+                    </span>
+                  </div>
+                {% endfor %}
+              </div>
+              {% if summary.technician_workload|length > 3 %}
+                <div class="mt-1">
+                  <a href="{% url 'portal-reports' %}" class="cf-link" style="font-size: 12px;">
+                    +{{ summary.technician_workload|length|add:"-3" }} more staff
+                  </a>
+                </div>
+              {% endif %}
+            {% else %}
+              <div style="font-size: 13.5px; color: var(--cf-ink-secondary);">No technicians added</div>
+            {% endif %}
+          </div>
         </div>
       </div>
+    </section>
+  </div>
+</div>
+
+<!-- Row 2: Open Requests (Full Width) -->
+<section class="cf-card mb-4" aria-labelledby="open-requests-heading">
+  <div class="cf-card-header">
+    <div class="d-flex align-items-center gap-2 flex-wrap">
+      <h2 class="cf-card-title" id="open-requests-heading">Open Requests</h2>
+      {% if queue_filter == 'pending' %}
+        <a href="{% url 'portal-dashboard' %}" class="cf-pill cf-pill--teal text-decoration-none">
+          Pending Review <span aria-hidden="true">&times;</span>
+        </a>
+      {% elif queue_filter == 'active' %}
+        <a href="{% url 'portal-dashboard' %}" class="cf-pill cf-pill--amber text-decoration-none">
+          Active Jobs <span aria-hidden="true">&times;</span>
+        </a>
+      {% endif %}
+    </div>
+
+    <div class="dropdown">
+      <button type="button"
+              class="cf-square-btn"
+              data-bs-toggle="dropdown"
+              aria-expanded="false"
+              title="Filter open requests"
+              aria-label="Filter open requests">
+        <i class="bi bi-filter"></i>
+      </button>
+      <ul class="dropdown-menu dropdown-menu-end">
+        <li>
+          <a class="dropdown-item {% if not queue_filter %}active{% endif %}" href="{% url 'portal-dashboard' %}">
+            All open ({{ summary.unresolved_count }})
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item {% if queue_filter == 'pending' %}active{% endif %}" href="?queue=pending">
+            Pending review ({{ summary.pending_count }})
+          </a>
+        </li>
+        <li>
+          <a class="dropdown-item {% if queue_filter == 'active' %}active{% endif %}" href="?queue=active">
+            Active jobs ({{ active_jobs_count }})
+          </a>
+        </li>
+        <li><hr class="dropdown-divider"></li>
+        <li>
+          <a class="dropdown-item" href="{% url 'portal-request-list' %}">Open full queue</a>
+        </li>
+      </ul>
     </div>
   </div>
 
-  <!-- Recent Unresolved Requests -->
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
-        <h6 class="fw-bold mb-0"><i class="bi bi-exclamation-circle me-2 text-warning"></i>Unresolved Queue</h6>
-        <a href="{% url 'portal-request-list' %}" class="small text-decoration-none">See all &rarr;</a>
+  <div class="table-responsive">
+    <table class="cf-table">
+      <thead>
+        <tr>
+          <th scope="col">Status</th>
+          <th scope="col">Ticket</th>
+          <th scope="col">Description</th>
+          <th scope="col">Location</th>
+          <th scope="col" class="text-end"><span class="visually-hidden">Actions</span></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for req in recent_unresolved %}
+          <tr>
+            <td>{% include "web_portal/partials/status_badge.html" with status=req.status %}</td>
+            <td class="text-nowrap">
+              <span class="font-monospace fw-semibold cf-tabular">{{ req.ticket_number }}</span>
+            </td>
+            <td>
+              <div style="font-weight: 500; color: var(--cf-ink);">{{ req.title }}</div>
+              <div class="cf-card-meta">
+                {{ req.category.name }}
+                {% if req.priority == 'URGENT' or req.priority == 'HIGH' %}
+                  &middot; {{ req.get_priority_display }} priority
+                {% endif %}
+              </div>
+            </td>
+            <td class="text-nowrap" style="color: var(--cf-ink-secondary);">{{ req.room }}</td>
+            <td class="text-end text-nowrap">
+              <div class="d-inline-flex align-items-center gap-2">
+                <a href="{% url 'portal-request-detail' req.pk %}" class="cf-link-dark">View</a>
+                <div class="dropdown">
+                  <button type="button"
+                          class="cf-kebab-btn"
+                          data-bs-toggle="dropdown"
+                          aria-expanded="false"
+                          aria-label="More actions for {{ req.ticket_number }}">
+                    <i class="bi bi-three-dots-vertical"></i>
+                  </button>
+                  <ul class="dropdown-menu dropdown-menu-end">
+                    <li>
+                      <a class="dropdown-item" href="{% url 'portal-request-detail' req.pk %}">Manage ticket</a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{% url 'portal-request-list' %}?building={{ req.room.building_id }}">
+                        Filter building {{ req.room.building.code }}
+                      </a>
+                    </li>
+                    <li>
+                      <a class="dropdown-item" href="{% url 'portal-request-list' %}?category={{ req.category_id }}">
+                        Filter {{ req.category.name }}
+                      </a>
+                    </li>
+                  </ul>
+                </div>
+              </div>
+            </td>
+          </tr>
+        {% empty %}
+          <tr>
+            <td colspan="5" class="text-center py-4" style="color: var(--cf-ink-muted);">
+              No open service requests in this queue.
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<!-- Row 3: Recent Activity & Resolution Monitoring -->
+<div class="row g-4">
+  <div class="col-lg-6">
+    <section class="cf-card h-100" aria-labelledby="activity-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="activity-heading">Recent Activity</h2>
+        <a href="{% url 'portal-request-list' %}" class="cf-link" style="font-size: 13px;">View all</a>
       </div>
-      <div class="card-body p-0">
-        <div class="table-responsive">
-          <table class="table table-hover align-middle mb-0">
-            <thead class="table-light">
-              <tr>
-                <th>Ticket</th>
-                <th>Location</th>
-                <th>Priority</th>
-                <th>Status</th>
-                <th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {% for req in recent_unresolved %}
-                <tr>
-                  <td>
-                    <div class="fw-semibold">{{ req.ticket_number }}</div>
-                    <small class="text-muted text-truncate d-inline-block" style="max-width: 210px;">{{ req.title }}</small>
-                  </td>
-                  <td>
-                    <div>{{ req.room }}</div>
-                    <small class="text-muted">{{ req.category.name }}</small>
-                  </td>
-                  <td>{% include "web_portal/partials/priority_badge.html" with priority=req.priority %}</td>
-                  <td>{% include "web_portal/partials/status_badge.html" with status=req.status %}</td>
-                  <td class="text-end">
-                    <a href="{% url 'portal-request-detail' req.pk %}" class="btn btn-sm btn-primary">Open</a>
-                  </td>
-                </tr>
-              {% empty %}
-                <tr>
-                  <td colspan="5" class="text-center text-muted py-4">All service requests are currently resolved!</td>
-                </tr>
-              {% endfor %}
-            </tbody>
-          </table>
+      <div>
+        {% for entry in recent_activity %}
+          <div class="cf-activity-row">
+            <div class="min-w-0">
+              <div class="cf-activity-title">
+                <span class="font-monospace cf-tabular">{{ entry.service_request.ticket_number }}</span>
+                &middot; {{ entry.get_to_status_display }}:
+                <span style="font-weight: 400; color: var(--cf-ink-secondary);">{{ entry.service_request.title|truncatechars:46 }}</span>
+              </div>
+              <div class="cf-activity-meta cf-tabular">
+                {{ entry.changed_at|date:"M j, Y, g:i A" }} &bull;
+                <span style="color: var(--cf-accent);">{{ entry.changed_by.full_name }}</span>
+              </div>
+            </div>
+            <a href="{% url 'portal-request-detail' entry.service_request.pk %}"
+               class="cf-link flex-shrink-0"
+               style="font-size: 13px;">View</a>
+          </div>
+        {% empty %}
+          <div class="px-4 py-4 text-center" style="color: var(--cf-ink-muted); border-top: 1px solid var(--cf-border-subtle);">
+            No status transitions recorded yet.
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+  </div>
+
+  <div class="col-lg-6">
+    <section class="cf-card h-100 d-flex flex-column" aria-labelledby="monitoring-heading">
+      <div class="cf-card-header">
+        <h2 class="cf-card-title" id="monitoring-heading">Resolution Monitoring</h2>
+      </div>
+      <div class="cf-card-body flex-grow-1 d-flex flex-column justify-content-between">
+        <div class="text-center py-2">
+          <div class="cf-gauge-wrap" role="img" aria-label="{{ resolution_rate_pct }} percent of tickets resolved">
+            <svg class="cf-gauge-svg" viewBox="0 0 220 124">
+              <path class="cf-gauge-track" d="M 22 110 A 88 88 0 0 1 198 110"/>
+              <path class="cf-gauge-fill"
+                    d="M 22 110 A 88 88 0 0 1 198 110"
+                    stroke-dasharray="276.46"
+                    stroke-dashoffset="{{ gauge_dash_offset }}"/>
+            </svg>
+            <div class="cf-gauge-center">
+              <div class="cf-gauge-pct">{{ resolution_rate_pct }}%</div>
+            </div>
+          </div>
+
+          <div class="cf-tabular" style="font-size: 13px; color: var(--cf-ink);">
+            {{ resolved_count }} of {{ summary.total_requests }} tickets resolved
+          </div>
+          <div class="mt-1">
+            <a href="{% url 'portal-reports' %}" class="cf-link" style="font-size: 13px;">View Reports &amp; Turnaround</a>
+          </div>
+        </div>
+
+        <div class="cf-monitoring-footer">
+          <div class="d-flex justify-content-between align-items-baseline gap-2">
+            <div class="cf-tabular" style="font-size: 13.5px; font-weight: 500; color: var(--cf-ink);">
+              {% if summary.average_turnaround_hours != None %}
+                {{ summary.average_turnaround_hours }}h average turnaround time
+              {% else %}
+                No completed turnaround records yet
+              {% endif %}
+            </div>
+            <a href="{% url 'portal-reports' %}" class="cf-link flex-shrink-0" style="font-size: 13px;">View</a>
+          </div>
+          <div class="cf-activity-meta cf-tabular mt-1">
+            {{ summary.completed_count }} completed, {{ summary.closed_count }} closed across {{ active_buildings_count }} active campus buildings.
+            <a href="{% url 'portal-reports-csv' %}" class="cf-link">Export CSV report</a>
+          </div>
         </div>
       </div>
-    </div>
+    </section>
   </div>
 </div>
 {% endblock %}

@@ -1,15 +1,15 @@
 {% if status == 'SUBMITTED' %}
-  <span class="badge text-bg-secondary">Submitted</span>
+  <span class="cf-pill cf-pill--neutral">Submitted</span>
 {% elif status == 'UNDER_REVIEW' %}
-  <span class="badge text-bg-info">Under Review</span>
+  <span class="cf-pill cf-pill--slate">Under Review</span>
 {% elif status == 'ASSIGNED' %}
-  <span class="badge text-bg-primary">Assigned</span>
+  <span class="cf-pill cf-pill--teal">Assigned</span>
 {% elif status == 'IN_PROGRESS' %}
-  <span class="badge text-bg-warning">In Progress</span>
+  <span class="cf-pill cf-pill--amber">In Progress</span>
 {% elif status == 'COMPLETED' %}
-  <span class="badge text-bg-success">Completed</span>
+  <span class="cf-pill cf-pill--green">Completed</span>
 {% elif status == 'CLOSED' %}
-  <span class="badge text-bg-dark">Closed</span>
+  <span class="cf-pill cf-pill--outlined">Closed</span>
 {% else %}
-  <span class="badge text-bg-light text-dark">{{ status }}</span>
+  <span class="cf-pill cf-pill--neutral">{{ status }}</span>
 {% endif %}

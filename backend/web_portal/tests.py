@@ -81,6 +81,13 @@ class WebPortalTests(TestCase):
         self.assertEqual(dash_res.status_code, 302)
         self.assertIn("/portal/login/", dash_res["Location"])
 
+        login_page = self.client.get(reverse("portal-login"))
+        self.assertEqual(login_page.status_code, 200)
+        self.assertContains(login_page, "cf-auth-card")
+        self.assertContains(login_page, "campusfix")
+        self.assertContains(login_page, "web_portal/css/portal.css")
+        self.assertNotContains(login_page, "bi-tools")
+
     def test_non_admin_login_rejected_and_authenticated_non_admin_gets_403(self):
         for non_admin in (self.requester, self.tech):
             res = self.client.post(
@@ -93,6 +100,8 @@ class WebPortalTests(TestCase):
             self.client.force_login(non_admin)
             dash = self.client.get(reverse("portal-dashboard"))
             self.assertEqual(dash.status_code, 403)
+            self.assertContains(dash, "cf-auth-card", status_code=403)
+            self.assertContains(dash, "campusfix", status_code=403)
             self.client.logout()
 
     def test_admin_login_dashboard_and_request_filtering(self):
@@ -106,6 +115,21 @@ class WebPortalTests(TestCase):
         self.assertEqual(dash.status_code, 200)
         self.assertContains(dash, self.sr.ticket_number)
         self.assertContains(dash, "Juan Dela Cruz")
+        self.assertContains(dash, "web_portal/css/portal.css")
+        self.assertContains(dash, "campusfix")
+        self.assertContains(dash, "Operational")
+        self.assertContains(dash, "Resolution Monitoring")
+        self.assertEqual(dash.context["resolution_rate_pct"], 0)
+        self.assertEqual(dash.context["active_buildings_count"], 1)
+
+        pending_dash = self.client.get(reverse("portal-dashboard"), {"queue": "pending"})
+        self.assertEqual(pending_dash.status_code, 200)
+        self.assertEqual(list(pending_dash.context["recent_unresolved"]), [self.sr])
+
+        active_dash = self.client.get(reverse("portal-dashboard"), {"queue": "active"})
+        self.assertEqual(active_dash.status_code, 200)
+        self.assertEqual(list(active_dash.context["recent_unresolved"]), [])
+        self.assertContains(active_dash, "No open service requests in this queue.")
 
         filtered = self.client.get(
             reverse("portal-request-list"),
