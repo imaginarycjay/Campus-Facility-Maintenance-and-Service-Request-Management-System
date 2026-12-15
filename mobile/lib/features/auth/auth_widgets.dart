@@ -1,12 +1,13 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/theme.dart';
-import '../../widgets/campusfix_logo.dart';
+import '../../widgets/diortho_logo.dart';
 
 /// Okta-inspired bordered auth card with an optional hairline brand header.
 class AuthCardFrame extends StatelessWidget {
   final Widget child;
   final bool showBrandHeader;
+  final String? brandTagline;
   final double maxWidth;
   final EdgeInsetsGeometry bodyPadding;
 
@@ -14,6 +15,7 @@ class AuthCardFrame extends StatelessWidget {
     super.key,
     required this.child,
     this.showBrandHeader = true,
+    this.brandTagline,
     this.maxWidth = 420,
     this.bodyPadding = const EdgeInsets.fromLTRB(24, 24, 24, 22),
   });
@@ -35,14 +37,32 @@ class AuthCardFrame extends StatelessWidget {
             ),
           ],
         ),
+        clipBehavior: Clip.antiAlias,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             if (showBrandHeader) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-                child: Center(child: CampusFixLogo(size: 26)),
+              Container(
+                color: const Color(0xFFF8F9FA),
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+                child: Column(
+                  children: [
+                    const DiorthoLogo(size: 26),
+                    if (brandTagline != null) ...[
+                      const SizedBox(height: 8),
+                      Text(
+                        brandTagline!,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppTheme.inkSecondary,
+                          height: 1.4,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
               ),
               const Divider(height: 1),
             ],

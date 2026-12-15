@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../core/theme.dart';
+
 class StatusBadge extends StatelessWidget {
   final String status;
   final String label;
@@ -12,17 +14,22 @@ class StatusBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (status) {
-      'SUBMITTED' => const Color(0xFF475569),
-      'UNDER_REVIEW' => const Color(0xFF0284C7),
-      'ASSIGNED' => const Color(0xFF1D4ED8),
-      'IN_PROGRESS' => const Color(0xFFD97706),
-      'COMPLETED' => const Color(0xFF15803D),
-      'CLOSED' => const Color(0xFF0F172A),
-      _ => const Color(0xFF475569),
+    final (bg, fg, borderColor) = switch (status) {
+      'SUBMITTED' => (AppTheme.neutralBg, AppTheme.neutralInk, null),
+      'UNDER_REVIEW' => (AppTheme.slateBg, AppTheme.slateInk, null),
+      'ASSIGNED' => (AppTheme.primarySoft, AppTheme.primary, null),
+      'IN_PROGRESS' => (AppTheme.warningBg, AppTheme.warningInk, null),
+      'COMPLETED' => (AppTheme.operationalBg, AppTheme.operationalInk, null),
+      'CLOSED' => (AppTheme.surfaceSubtle, AppTheme.inkSecondary, AppTheme.border),
+      _ => (AppTheme.neutralBg, AppTheme.neutralInk, null),
     };
 
-    return _PillBadge(label: label.isEmpty ? status : label, color: color);
+    return _EnterprisePill(
+      label: label.isEmpty ? status : label,
+      backgroundColor: bg,
+      foregroundColor: fg,
+      borderColor: borderColor,
+    );
   }
 }
 
@@ -38,40 +45,71 @@ class PriorityBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = switch (priority) {
-      'URGENT' => const Color(0xFFDC2626),
-      'HIGH' => const Color(0xFFEA580C),
-      'MEDIUM' => const Color(0xFF0284C7),
-      'LOW' => const Color(0xFF64748B),
-      _ => const Color(0xFF64748B),
+    final (bg, fg) = switch (priority) {
+      'URGENT' => (AppTheme.dangerBg, AppTheme.danger),
+      'HIGH' => (AppTheme.warningBg, AppTheme.warningInk),
+      'MEDIUM' => (AppTheme.slateBg, AppTheme.slateInk),
+      'LOW' => (AppTheme.neutralBg, AppTheme.neutralInk),
+      _ => (AppTheme.neutralBg, AppTheme.neutralInk),
     };
 
-    return _PillBadge(label: label.isEmpty ? priority : label, color: color);
+    return _EnterprisePill(
+      label: label.isEmpty ? priority : label,
+      backgroundColor: bg,
+      foregroundColor: fg,
+      showDot: true,
+    );
   }
 }
 
-class _PillBadge extends StatelessWidget {
+class _EnterprisePill extends StatelessWidget {
   final String label;
-  final Color color;
+  final Color backgroundColor;
+  final Color foregroundColor;
+  final Color? borderColor;
+  final bool showDot;
 
-  const _PillBadge({required this.label, required this.color});
+  const _EnterprisePill({
+    required this.label,
+    required this.backgroundColor,
+    required this.foregroundColor,
+    this.borderColor,
+    this.showDot = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: color.withValues(alpha: 0.3)),
+        color: backgroundColor,
+        borderRadius: BorderRadius.circular(4),
+        border: borderColor != null ? Border.all(color: borderColor!) : null,
       ),
-      child: Text(
-        label,
-        style: TextStyle(
-          color: color,
-          fontSize: 11,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (showDot) ...[
+            Container(
+              width: 6,
+              height: 6,
+              decoration: BoxDecoration(
+                color: foregroundColor,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 5),
+          ],
+          Text(
+            label,
+            style: TextStyle(
+              color: foregroundColor,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w600,
+              height: 1.25,
+            ),
+          ),
+        ],
       ),
     );
   }

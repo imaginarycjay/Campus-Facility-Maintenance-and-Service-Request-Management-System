@@ -112,22 +112,63 @@ class MaintenanceWorkflowAPITests(APITestCase):
 
     def test_requester_edit_only_allowed_while_submitted_and_scoped_to_owner(self):
         created = self._create_sample_request(self.requester1)
+        list_url = reverse("service-request-list")
         detail_url = reverse("service-request-detail", args=[created["id"]])
+        attachments_url = reverse("service-request-attachments", args=[created["id"]])
+        transition_url = reverse("service-request-transition", args=[created["id"]])
 
         # Owner can edit while SUBMITTED
         patch_ok = self.client.patch(detail_url, {"title": "Updated broken outlet"})
         self.assertEqual(patch_ok.status_code, status.HTTP_200_OK)
         self.assertEqual(patch_ok.data["title"], "Updated broken outlet")
 
-        # Another requester cannot even view it
+        # Another requester sees 0 items in default ("mine") list, but sees it in ?scope=campus
         self.client.force_authenticate(user=self.requester2)
+        own_list = self.client.get(list_url)
+        self.assertEqual(own_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(own_list.data["count"], 0)
+
+        campus_list = self.client.get(list_url, {"scope": "campus"})
+        self.assertEqual(campus_list.status_code, status.HTTP_200_OK)
+        self.assertEqual(campus_list.data["count"], 1)
+        first_item = campus_list.data["results"][0]
+        self.assertEqual(first_item["requester_name"], "Student One")
+        self.assertEqual(first_item["requester_initials"], "SO")
+        self.assertIsNone(first_item["requester_avatar"])
+
+        # Another requester can view details (read-only), but CANNOT edit, upload, or transition
         other_get = self.client.get(detail_url)
-        self.assertEqual(other_get.status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(other_get.status_code, status.HTTP_200_OK)
+
+        other_patch = self.client.patch(detail_url, {"title": "Hijacked title"})
+        self.assertEqual(other_patch.status_code, status.HTTP_403_FORBIDDEN)
+
+        other_upload = self.client.post(
+            attachments_url,
+            {
+                "attachment_type": RequestAttachment.AttachmentType.BEFORE,
+                "image": make_test_image("unauthorized.png"),
+            },
+            format="multipart",
+        )
+        self.assertEqual(other_upload.status_code, status.HTTP_403_FORBIDDEN)
+
+        other_transition = self.client.post(
+            transition_url,
+            {"to_status": ServiceRequest.Status.CLOSED},
+        )
+        self.assertEqual(other_transition.status_code, status.HTTP_403_FORBIDDEN)
+
+        # Unassigned technician still cannot access unassigned requests even with ?scope=campus
+        self.client.force_authenticate(user=self.tech2)
+        tech_campus = self.client.get(list_url, {"scope": "campus"})
+        self.assertEqual(tech_campus.status_code, status.HTTP_200_OK)
+        self.assertEqual(tech_campus.data["count"], 0)
 
         # Admin moves ticket to UNDER_REVIEW
         self.client.force_authenticate(user=self.admin)
         rev = self.client.post(
-            reverse("service-request-transition", args=[created["id"]]),
+            transition_url,
             {"to_status": ServiceRequest.Status.UNDER_REVIEW},
         )
         self.assertEqual(rev.status_code, status.HTTP_200_OK)

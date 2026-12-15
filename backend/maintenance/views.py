@@ -93,7 +93,14 @@ class ServiceRequestViewSet(viewsets.ModelViewSet):
             return base_qs
         if user.is_technician:
             return base_qs.filter(assigned_technician=user)
-        return base_qs.filter(requester=user)
+        if self.action == "list":
+            scope = self.request.query_params.get("scope", "").strip().lower()
+            if scope == "campus":
+                return base_qs
+            return base_qs.filter(requester=user)
+        # Detail actions use base_qs so ServiceRequestPermission enforces read-only
+        # campus viewing vs. strict 403 owner-only mutations.
+        return base_qs
 
     def get_serializer_class(self):
         if self.action == "list":

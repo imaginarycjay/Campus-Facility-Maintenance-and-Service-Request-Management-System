@@ -4,13 +4,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/theme.dart';
 
-/// Vector brand mark + tight-tracked `campusfix` wordmark matching the Web SVG emblem.
-class CampusFixLogo extends StatelessWidget {
+/// Monochrome 4-segment circular calibration ring mark + crisp `Diortho` wordmark
+/// matching `backend/web_portal/static/web_portal/img/diortho-logo.svg`.
+class DiorthoLogo extends StatelessWidget {
   final double size;
   final bool showWordmark;
   final Color color;
 
-  const CampusFixLogo({
+  const DiorthoLogo({
     super.key,
     this.size = 28,
     this.showWordmark = true,
@@ -24,12 +25,12 @@ class CampusFixLogo extends StatelessWidget {
       children: [
         CustomPaint(
           size: Size.square(size),
-          painter: _CampusFixMarkPainter(color: color),
+          painter: _DiorthoMarkPainter(color: color),
         ),
         if (showWordmark) ...[
           SizedBox(width: size * 0.34),
           Text(
-            'campusfix',
+            'Diortho',
             style: TextStyle(
               fontSize: size * 0.74,
               fontWeight: FontWeight.w700,
@@ -44,10 +45,10 @@ class CampusFixLogo extends StatelessWidget {
   }
 }
 
-class _CampusFixMarkPainter extends CustomPainter {
+class _DiorthoMarkPainter extends CustomPainter {
   final Color color;
 
-  const _CampusFixMarkPainter({required this.color});
+  const _DiorthoMarkPainter({required this.color});
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -57,33 +58,35 @@ class _CampusFixMarkPainter extends CustomPainter {
       ..style = PaintingStyle.fill
       ..isAntiAlias = true;
 
-    final blade = Path()
-      ..moveTo(-1.1 * s, -5.49 * s)
-      ..lineTo(-2.72 * s, -13.73 * s)
+    // Exact SVG path translated around center (16, 16):
+    // M17.50 9.98 L19.34 2.61 A13.8 13.8 0 0 1 29.39 12.66 L22.02 14.50 A6.2 6.2 0 0 0 17.50 9.98 Z
+    final segment = Path()
+      ..moveTo(1.50 * s, -6.02 * s)
+      ..lineTo(3.34 * s, -13.39 * s)
       ..arcToPoint(
-        Offset(2.72 * s, -13.73 * s),
-        radius: Radius.circular(14.0 * s),
+        Offset(13.39 * s, -3.34 * s),
+        radius: Radius.circular(13.8 * s),
         clockwise: true,
       )
-      ..lineTo(1.1 * s, -5.49 * s)
+      ..lineTo(6.02 * s, -1.50 * s)
       ..arcToPoint(
-        Offset(-1.1 * s, -5.49 * s),
-        radius: Radius.circular(5.6 * s),
+        Offset(1.50 * s, -6.02 * s),
+        radius: Radius.circular(6.2 * s),
         clockwise: false,
       )
       ..close();
 
     canvas.save();
     canvas.translate(size.width / 2, size.height / 2);
-    for (var i = 0; i < 8; i++) {
-      canvas.drawPath(blade, paint);
-      canvas.rotate(math.pi / 4);
+    for (var i = 0; i < 4; i++) {
+      canvas.drawPath(segment, paint);
+      canvas.rotate(math.pi / 2);
     }
     canvas.restore();
   }
 
   @override
-  bool shouldRepaint(covariant _CampusFixMarkPainter oldDelegate) {
+  bool shouldRepaint(covariant _DiorthoMarkPainter oldDelegate) {
     return oldDelegate.color != color;
   }
 }

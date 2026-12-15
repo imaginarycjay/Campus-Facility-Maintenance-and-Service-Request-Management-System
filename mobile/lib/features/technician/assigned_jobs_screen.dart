@@ -2,10 +2,13 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
 import '../../models/service_request.dart';
 import '../../providers/requests_provider.dart';
+import '../../widgets/diortho_logo.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/ticket_detail_sections.dart';
 import 'technician_job_detail_screen.dart';
 
 class AssignedJobsScreen extends StatefulWidget {
@@ -38,11 +41,18 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Assigned Jobs'),
+        title: const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            DiorthoLogo(size: 20, showWordmark: false),
+            SizedBox(width: 10),
+            Text('Assigned Jobs'),
+          ],
+        ),
         actions: [
           IconButton(
             tooltip: 'Refresh',
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, size: 21),
             onPressed: provider.isLoading ? null : provider.loadRequests,
           ),
         ],
@@ -50,7 +60,7 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
       body: Column(
         children: [
           Container(
-            color: Colors.white,
+            color: AppTheme.surface,
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
             child: Column(
               children: [
@@ -60,10 +70,10 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
                   onSubmitted: provider.setSearchQuery,
                   decoration: InputDecoration(
                     hintText: 'Search ticket #, title, or room...',
-                    prefixIcon: const Icon(Icons.search, size: 20),
+                    prefixIcon: const Icon(Icons.search, size: 19, color: AppTheme.inkMuted),
                     suffixIcon: _searchCtrl.text.isNotEmpty
                         ? IconButton(
-                            icon: const Icon(Icons.clear, size: 18),
+                            icon: const Icon(Icons.clear, size: 18, color: AppTheme.inkMuted),
                             onPressed: () {
                               _searchCtrl.clear();
                               provider.setSearchQuery('');
@@ -86,7 +96,7 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
                       final (code, label) = _statusFilters[index];
                       final selected = provider.selectedStatusFilter == code;
                       return ChoiceChip(
-                        label: Text(label, style: const TextStyle(fontSize: 12)),
+                        label: Text(label),
                         selected: selected,
                         onSelected: (_) => provider.setStatusFilter(code),
                       );
@@ -120,12 +130,13 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
       final hasFilter =
           provider.selectedStatusFilter.isNotEmpty || provider.searchQuery.isNotEmpty;
       return RefreshIndicator(
+        color: AppTheme.primary,
         onRefresh: provider.loadRequests,
         child: ListView(
           children: [
             const SizedBox(height: 90),
             EmptyStateView(
-              icon: Icons.build_circle_outlined,
+              icon: Icons.assignment_outlined,
               title: hasFilter ? 'No Matching Jobs' : 'No Assigned Jobs Yet',
               subtitle: hasFilter
                   ? 'Try clearing your search text or status filter.'
@@ -144,14 +155,45 @@ class _AssignedJobsScreenState extends State<AssignedJobsScreen> {
       );
     }
 
+    final assignedCount =
+        provider.requests.where((r) => r.status == 'ASSIGNED').length;
+    final inProgressCount =
+        provider.requests.where((r) => r.status == 'IN_PROGRESS').length;
+    final doneCount = provider.requests
+        .where((r) => r.status == 'COMPLETED' || r.status == 'CLOSED')
+        .length;
+
     return RefreshIndicator(
+      color: AppTheme.primary,
       onRefresh: provider.loadRequests,
       child: ListView.separated(
         padding: const EdgeInsets.fromLTRB(14, 14, 14, 24),
-        itemCount: provider.requests.length,
+        itemCount: provider.requests.length + 1,
         separatorBuilder: (_, _) => const SizedBox(height: 10),
         itemBuilder: (context, index) {
-          final item = provider.requests[index];
+          if (index == 0) {
+            return KpiSummaryStrip(
+              metrics: [
+                KpiMetric(
+                  label: 'Assigned',
+                  count: assignedCount,
+                  valueColor: assignedCount > 0 ? AppTheme.primary : AppTheme.inkPrimary,
+                ),
+                KpiMetric(
+                  label: 'In Progress',
+                  count: inProgressCount,
+                  valueColor: inProgressCount > 0 ? AppTheme.warningInk : AppTheme.inkPrimary,
+                ),
+                KpiMetric(
+                  label: 'Done',
+                  count: doneCount,
+                  valueColor: AppTheme.operationalInk,
+                ),
+              ],
+            );
+          }
+
+          final item = provider.requests[index - 1];
           return _AssignedJobCard(
             item: item,
             onTap: () async {
@@ -182,7 +224,7 @@ class _AssignedJobCard extends StatelessWidget {
     final dateFmt = DateFormat('MMM d, y');
     return Card(
       child: InkWell(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(8),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(14),
@@ -195,8 +237,9 @@ class _AssignedJobCard extends StatelessWidget {
                     item.ticketNumber,
                     style: const TextStyle(
                       fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFF475569),
+                      fontWeight: FontWeight.w600,
+                      color: AppTheme.inkMuted,
+                      fontFeatures: [FontFeature.tabularFigures()],
                     ),
                   ),
                   const Spacer(),
@@ -214,22 +257,27 @@ class _AssignedJobCard extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 item.title,
-                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+                style: const TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.inkPrimary,
+                  letterSpacing: -0.15,
+                ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
               Wrap(
                 spacing: 12,
-                runSpacing: 4,
+                runSpacing: 5,
                 children: [
-                  _JobMetaChip(icon: Icons.location_on_outlined, text: item.roomLabel),
-                  _JobMetaChip(icon: Icons.category_outlined, text: item.categoryName),
-                  _JobMetaChip(icon: Icons.person_outline, text: item.requesterName),
-                  _JobMetaChip(
+                  TicketMetaItem(icon: Icons.location_on_outlined, text: item.roomLabel),
+                  TicketMetaItem(icon: Icons.category_outlined, text: item.categoryName),
+                  TicketMetaItem(icon: Icons.person_outline, text: item.requesterName),
+                  TicketMetaItem(
                     icon: Icons.schedule,
                     text: dateFmt.format(item.createdAt.toLocal()),
                   ),
                   if (item.attachmentCount > 0)
-                    _JobMetaChip(
+                    TicketMetaItem(
                       icon: Icons.photo_camera_outlined,
                       text:
                           '${item.attachmentCount} photo${item.attachmentCount == 1 ? '' : 's'}',
@@ -240,28 +288,6 @@ class _AssignedJobCard extends StatelessWidget {
           ),
         ),
       ),
-    );
-  }
-}
-
-class _JobMetaChip extends StatelessWidget {
-  final IconData icon;
-  final String text;
-
-  const _JobMetaChip({required this.icon, required this.text});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 14, color: const Color(0xFF64748B)),
-        const SizedBox(width: 4),
-        Text(
-          text,
-          style: const TextStyle(fontSize: 12, color: Color(0xFF475569)),
-        ),
-      ],
     );
   }
 }

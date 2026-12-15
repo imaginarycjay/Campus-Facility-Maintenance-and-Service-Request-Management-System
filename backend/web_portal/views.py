@@ -585,7 +585,10 @@ def notifications_mark_all_read(request):
     updated = Notification.objects.filter(
         recipient=request.user, is_read=False
     ).update(is_read=True)
-    messages.success(request, f"Marked {updated} notification(s) as read.")
+    if updated:
+        messages.success(request, f"Marked {updated} notification(s) as read.")
+    else:
+        messages.info(request, "All notifications are already read.")
     return redirect("portal-notifications")
 
 

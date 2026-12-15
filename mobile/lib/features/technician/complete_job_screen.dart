@@ -5,8 +5,10 @@ import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/theme.dart';
 import '../../models/service_request.dart';
 import '../../providers/requests_provider.dart';
+import '../auth/auth_widgets.dart';
 
 class CompleteJobScreen extends StatefulWidget {
   final ServiceRequest request;
@@ -89,158 +91,185 @@ class _CompleteJobScreenState extends State<CompleteJobScreen> {
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.all(14),
           children: [
             Card(
-              color: const Color(0xFFF8FAFC),
               child: Padding(
-                padding: const EdgeInsets.all(14),
+                padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      widget.request.title,
+                      widget.request.ticketNumber,
                       style: const TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 11.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkMuted,
+                        fontFeatures: [FontFeature.tabularFigures()],
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '${widget.request.buildingCode} — ${widget.request.roomLabel} • ${widget.request.categoryName}',
+                      widget.request.title,
+                      style: const TextStyle(
+                        fontSize: 15.5,
+                        fontWeight: FontWeight.w600,
+                        color: AppTheme.inkPrimary,
+                        letterSpacing: -0.15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${widget.request.buildingCode} — ${widget.request.roomLabel} · ${widget.request.categoryName}',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: Color(0xFF475569),
+                        color: AppTheme.inkSecondary,
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
+
             if (_submitError != null) ...[
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFFEE2E2),
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: const Color(0xFFFCA5A5)),
-                ),
-                child: Row(
+              AuthAlertBanner(message: _submitError!),
+              const SizedBox(height: 12),
+            ],
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Icon(Icons.error_outline, color: Color(0xFF991B1B), size: 20),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        _submitError!,
-                        style: const TextStyle(
-                          color: Color(0xFF991B1B),
-                          fontSize: 13,
-                        ),
+                    const AuthFieldLabel('Work Completed Notes *'),
+                    TextFormField(
+                      controller: _workNotesCtrl,
+                      decoration: const InputDecoration(
+                        hintText:
+                            'Describe the repair performed, parts replaced, and verification...',
                       ),
+                      maxLines: 4,
+                      textCapitalization: TextCapitalization.sentences,
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Work notes are required before marking completed';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 14),
+                    const AuthFieldLabel('Status History Remark (optional)'),
+                    TextFormField(
+                      controller: _remarksCtrl,
+                      decoration: const InputDecoration(
+                        hintText:
+                            'e.g., Tested unit for 15 minutes — operating normally.',
+                      ),
+                      maxLines: 2,
+                      textCapitalization: TextCapitalization.sentences,
                     ),
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-            ],
-            TextFormField(
-              controller: _workNotesCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Work Completed Notes *',
-                hintText: 'Describe the repair performed, parts replaced, and verification...',
-                alignLabelWithHint: true,
-              ),
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              validator: (value) {
-                if (value == null || value.trim().isEmpty) {
-                  return 'Work notes are required before marking completed';
-                }
-                return null;
-              },
             ),
-            const SizedBox(height: 14),
-            TextFormField(
-              controller: _remarksCtrl,
-              decoration: const InputDecoration(
-                labelText: 'Status History Remark (optional)',
-                hintText: 'e.g., Tested unit for 15 minutes — operating normally.',
+            const SizedBox(height: 12),
+
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'Completion ("After") Photo',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                        color: AppTheme.inkPrimary,
+                        letterSpacing: -0.15,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Attach photographic evidence of the completed repair (recommended).',
+                      style: TextStyle(fontSize: 12.5, color: AppTheme.inkSecondary),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isSubmitting
+                                ? null
+                                : () => _pickPhoto(ImageSource.camera),
+                            icon: const Icon(Icons.camera_alt_outlined, size: 18),
+                            label: const Text('Camera'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton.icon(
+                            onPressed: isSubmitting
+                                ? null
+                                : () => _pickPhoto(ImageSource.gallery),
+                            icon: const Icon(Icons.photo_library_outlined, size: 18),
+                            label: const Text('Gallery'),
+                          ),
+                        ),
+                      ],
+                    ),
+                    if (_afterPhoto != null) ...[
+                      const SizedBox(height: 12),
+                      Stack(
+                        children: [
+                          Container(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppTheme.border),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: Image.file(
+                              _afterPhoto!,
+                              width: double.infinity,
+                              height: 196,
+                              fit: BoxFit.cover,
+                            ),
+                          ),
+                          Positioned(
+                            top: 8,
+                            right: 8,
+                            child: IconButton.filled(
+                              tooltip: 'Remove photo',
+                              style: IconButton.styleFrom(
+                                backgroundColor: const Color(0xCC19191B),
+                                foregroundColor: Colors.white,
+                              ),
+                              icon: const Icon(Icons.close, size: 18),
+                              onPressed: isSubmitting
+                                  ? null
+                                  : () => setState(() => _afterPhoto = null),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                      const AuthFieldLabel('Photo Caption (optional)'),
+                      TextFormField(
+                        controller: _captionCtrl,
+                        decoration: const InputDecoration(
+                          hintText: 'e.g., Replaced breaker and verified voltage',
+                        ),
+                        textCapitalization: TextCapitalization.sentences,
+                      ),
+                    ],
+                  ],
+                ),
               ),
-              maxLines: 2,
-              textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: 18),
-            const Text(
-              'Completion ("After") Photo',
-              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'Attach photographic evidence of the completed repair (recommended).',
-              style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isSubmitting ? null : () => _pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.camera_alt_outlined),
-                    label: const Text('Camera'),
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: isSubmitting ? null : () => _pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_outlined),
-                    label: const Text('Gallery'),
-                  ),
-                ),
-              ],
-            ),
-            if (_afterPhoto != null) ...[
-              const SizedBox(height: 12),
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: Image.file(
-                      _afterPhoto!,
-                      width: double.infinity,
-                      height: 200,
-                      fit: BoxFit.cover,
-                    ),
-                  ),
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: IconButton.filled(
-                      tooltip: 'Remove photo',
-                      style: IconButton.styleFrom(
-                        backgroundColor: Colors.black54,
-                        foregroundColor: Colors.white,
-                      ),
-                      icon: const Icon(Icons.close, size: 18),
-                      onPressed: isSubmitting
-                          ? null
-                          : () => setState(() => _afterPhoto = null),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 10),
-              TextFormField(
-                controller: _captionCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'Photo Caption (optional)',
-                  hintText: 'e.g., Replaced breaker and verified voltage',
-                ),
-                textCapitalization: TextCapitalization.sentences,
-              ),
-            ],
-            const SizedBox(height: 24),
+
             FilledButton.icon(
               onPressed: isSubmitting ? null : _submit,
               icon: isSubmitting
@@ -252,7 +281,7 @@ class _CompleteJobScreenState extends State<CompleteJobScreen> {
                         color: Colors.white,
                       ),
                     )
-                  : const Icon(Icons.task_alt),
+                  : const Icon(Icons.task_alt, size: 19),
               label: Text(isSubmitting ? 'Submitting...' : 'Submit Completion'),
             ),
             const SizedBox(height: 20),

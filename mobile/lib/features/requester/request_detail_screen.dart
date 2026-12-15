@@ -1,16 +1,19 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_client.dart';
 import '../../core/api_exception.dart';
+import '../../core/theme.dart';
 import '../../models/service_request.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/requests_provider.dart';
 import '../../widgets/state_views.dart';
 import '../../widgets/status_badge.dart';
+import '../../widgets/ticket_detail_sections.dart';
 import 'request_form_screen.dart';
 
 class RequestDetailScreen extends StatefulWidget {
@@ -64,20 +67,23 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
       builder: (ctx) => SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            ListTile(
-              leading: const Icon(Icons.camera_alt_outlined),
-              title: const Text('Take Photo with Camera'),
-              onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
-            ),
-            ListTile(
-              leading: const Icon(Icons.photo_library_outlined),
-              title: const Text('Choose from Gallery'),
-              onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
-            ),
-          ],
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.camera_alt_outlined, color: AppTheme.inkPrimary),
+                title: const Text('Take Photo with Camera'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.camera),
+              ),
+              ListTile(
+                leading: const Icon(Icons.photo_library_outlined, color: AppTheme.inkPrimary),
+                title: const Text('Choose from Gallery'),
+                onTap: () => Navigator.of(ctx).pop(ImageSource.gallery),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -113,19 +119,22 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Acknowledge Resolution'),
+        title: const Text(
+          'Acknowledge Resolution',
+          style: TextStyle(fontSize: 17, fontWeight: FontWeight.w700),
+        ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             const Text(
               'Confirm that this maintenance issue has been resolved and close the request?',
-              style: TextStyle(fontSize: 14),
+              style: TextStyle(fontSize: 13.5, color: AppTheme.inkSecondary, height: 1.45),
             ),
             const SizedBox(height: 12),
             TextField(
               controller: remarksCtrl,
               decoration: const InputDecoration(
-                labelText: 'Feedback / Remarks (optional)',
+                hintText: 'Feedback / remarks (optional)',
               ),
               maxLines: 2,
             ),
@@ -171,57 +180,22 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
     }
   }
 
-  void _openPhotoViewer(String fullUrl, String title) {
-    showDialog<void>(
-      context: context,
-      builder: (ctx) => Dialog(
-        insetPadding: const EdgeInsets.all(16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AppBar(
-              title: Text(title, style: const TextStyle(fontSize: 15)),
-              automaticallyImplyLeading: false,
-              actions: [
-                IconButton(
-                  icon: const Icon(Icons.close),
-                  onPressed: () => Navigator.of(ctx).pop(),
-                ),
-              ],
-            ),
-            InteractiveViewer(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 460),
-                child: Image.network(
-                  fullUrl,
-                  fit: BoxFit.contain,
-                  errorBuilder: (_, _, _) => const Padding(
-                    padding: EdgeInsets.all(32),
-                    child: Text('Unable to load image'),
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final sr = _request;
     final apiClient = context.read<ApiClient>();
-    final dateFmt = DateFormat('MMM d, y • h:mm a');
+    final currentUserId = context.select<AuthProvider?, int?>((a) => a?.user?.id);
+    final isOwner = sr != null && sr.isOwnedBy(currentUserId);
+    final dateFmt = DateFormat('MMM d, y · h:mm a');
 
     return Scaffold(
       appBar: AppBar(
         title: Text(sr?.ticketNumber ?? 'Request Details'),
         actions: [
-          if (sr != null && sr.canRequesterEdit)
+          if (sr != null && isOwner && sr.canRequesterEdit)
             IconButton(
               tooltip: 'Edit Pending Request',
-              icon: const Icon(Icons.edit_outlined),
+              icon: const Icon(Icons.edit_outlined, size: 20),
               onPressed: () async {
                 final edited = await Navigator.of(context).push<bool>(
                   MaterialPageRoute(
@@ -251,6 +225,7 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           final afterPhotos = sr.attachments.where((a) => a.isAfter).toList();
 
           return RefreshIndicator(
+            color: AppTheme.primary,
             onRefresh: _loadDetail,
             child: ListView(
               padding: const EdgeInsets.all(14),
@@ -272,24 +247,78 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         const SizedBox(height: 10),
                         Text(
                           sr.title,
-                          style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                          style: const TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.25,
+                            color: AppTheme.inkPrimary,
+                          ),
                         ),
-                        const SizedBox(height: 10),
-                        Text(sr.description, style: const TextStyle(fontSize: 14, height: 1.4)),
+                        const SizedBox(height: 8),
+                        Text(
+                          sr.description,
+                          style: const TextStyle(
+                            fontSize: 13.5,
+                            height: 1.5,
+                            color: AppTheme.inkSecondary,
+                          ),
+                        ),
                         const Divider(height: 24),
-                        _DetailRow(label: 'Building', value: '${sr.buildingCode} — ${sr.buildingName}'),
-                        _DetailRow(label: 'Room', value: sr.roomLabel),
-                        _DetailRow(label: 'Category', value: sr.categoryName),
-                        _DetailRow(
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              const SizedBox(
+                                width: 96,
+                                child: Text(
+                                  'Reported by',
+                                  style: TextStyle(
+                                    color: AppTheme.inkMuted,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ),
+                              SmallUserAvatar(
+                                initials: sr.requesterInitials,
+                                imageUrl: sr.requesterAvatarUrl != null
+                                    ? apiClient.resolveMediaUrl(sr.requesterAvatarUrl!)
+                                    : null,
+                                size: 22,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  isOwner
+                                      ? '${sr.requesterName} (You)'
+                                      : sr.requesterName,
+                                  style: const TextStyle(
+                                    color: AppTheme.inkPrimary,
+                                    fontWeight: FontWeight.w500,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        DetailMetadataRow(
+                          label: 'Building',
+                          value: '${sr.buildingCode} — ${sr.buildingName}',
+                        ),
+                        DetailMetadataRow(label: 'Room', value: sr.roomLabel),
+                        DetailMetadataRow(label: 'Category', value: sr.categoryName),
+                        DetailMetadataRow(
                           label: 'Technician',
                           value: sr.assignedTechnicianName ?? 'Not yet assigned',
                         ),
-                        _DetailRow(
+                        DetailMetadataRow(
                           label: 'Submitted',
                           value: dateFmt.format(sr.createdAt.toLocal()),
                         ),
                         if (sr.turnaroundHours != null)
-                          _DetailRow(
+                          DetailMetadataRow(
                             label: 'Turnaround',
                             value: '${sr.turnaroundHours} hours',
                           ),
@@ -308,124 +337,87 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
                         children: [
                           const Text(
                             'Technician Work Notes',
-                            style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w600,
+                              fontSize: 15,
+                              color: AppTheme.inkPrimary,
+                              letterSpacing: -0.15,
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text(sr.workNotes, style: const TextStyle(fontSize: 14, height: 1.4)),
+                          const SizedBox(height: 8),
+                          Text(
+                            sr.workNotes,
+                            style: const TextStyle(
+                              fontSize: 13.5,
+                              height: 1.5,
+                              color: AppTheme.inkSecondary,
+                            ),
+                          ),
                         ],
                       ),
                     ),
                   ),
                 ],
 
-                if (sr.canRequesterAcknowledge) ...[
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    onPressed: _busyAction ? null : _acknowledgeResolution,
-                    icon: const Icon(Icons.check_circle_outline),
-                    label: Text(_busyAction ? 'Submitting...' : 'Acknowledge Resolution'),
-                  ),
-                ],
-
-                const SizedBox(height: 12),
-                // Photographic Evidence
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Row(
-                          children: [
-                            const Expanded(
-                              child: Text(
-                                'Photographic Evidence',
-                                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
-                              ),
-                            ),
-                            if (sr.canRequesterAddBeforePhoto)
-                              TextButton.icon(
-                                onPressed: _busyAction ? null : _addBeforePhoto,
-                                icon: const Icon(Icons.add_a_photo_outlined, size: 18),
-                                label: const Text('Add Photo'),
-                              ),
-                          ],
-                        ),
-                        const SizedBox(height: 8),
-                        _PhotoGroup(
-                          title: 'Before Maintenance (${beforePhotos.length})',
-                          photos: beforePhotos,
-                          apiClient: apiClient,
-                          onTap: _openPhotoViewer,
-                        ),
-                        const SizedBox(height: 12),
-                        _PhotoGroup(
-                          title: 'After Maintenance (${afterPhotos.length})',
-                          photos: afterPhotos,
-                          apiClient: apiClient,
-                          onTap: _openPhotoViewer,
-                        ),
-                      ],
+                if (!isOwner) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                    decoration: BoxDecoration(
+                      color: AppTheme.surface,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(color: AppTheme.border),
                     ),
-                  ),
-                ),
-
-                const SizedBox(height: 12),
-                // Status History
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: Row(
                       children: [
-                        const Text(
-                          'Status History',
-                          style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
+                        const Icon(
+                          Icons.visibility_outlined,
+                          size: 16,
+                          color: AppTheme.inkMuted,
                         ),
-                        const SizedBox(height: 12),
-                        ...sr.statusHistory.map(
-                          (entry) => Padding(
-                            padding: const EdgeInsets.only(bottom: 12),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Padding(
-                                  padding: EdgeInsets.only(top: 5),
-                                  child: Icon(Icons.circle, size: 9, color: Color(0xFF1D4ED8)),
-                                ),
-                                const SizedBox(width: 10),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        entry.fromStatus.isEmpty
-                                            ? entry.toStatusDisplay
-                                            : '${entry.fromStatusDisplay} → ${entry.toStatusDisplay}',
-                                        style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
-                                      ),
-                                      Text(
-                                        '${entry.changedByName} • ${dateFmt.format(entry.changedAt.toLocal())}',
-                                        style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
-                                      ),
-                                      if (entry.remarks.isNotEmpty)
-                                        Padding(
-                                          padding: const EdgeInsets.only(top: 2),
-                                          child: Text(
-                                            entry.remarks,
-                                            style: const TextStyle(fontSize: 13),
-                                          ),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ],
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Reported by ${sr.requesterName} · View-only mode',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.inkSecondary,
                             ),
                           ),
                         ),
                       ],
                     ),
                   ),
+                ],
+
+                if (isOwner && sr.canRequesterAcknowledge) ...[
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    onPressed: _busyAction ? null : _acknowledgeResolution,
+                    icon: const Icon(Icons.check_circle_outline, size: 19),
+                    label: Text(_busyAction ? 'Submitting...' : 'Acknowledge Resolution'),
+                  ),
+                ],
+
+                const SizedBox(height: 12),
+                PhotoEvidenceCard(
+                  beforePhotos: beforePhotos,
+                  afterPhotos: afterPhotos,
+                  apiClient: apiClient,
+                  onPhotoTap: (url, title) => showTicketPhotoDialog(context, url, title),
+                  trailingAction: (isOwner && sr.canRequesterAddBeforePhoto)
+                      ? TextButton.icon(
+                          onPressed: _busyAction ? null : _addBeforePhoto,
+                          icon: const Icon(Icons.add_a_photo_outlined, size: 17),
+                          label: const Text('Add Photo'),
+                        )
+                      : null,
+                ),
+
+                const SizedBox(height: 12),
+                StatusTimelineCard(
+                  entries: sr.statusHistory,
+                  dateFormat: dateFmt,
                 ),
                 const SizedBox(height: 24),
               ],
@@ -433,109 +425,6 @@ class _RequestDetailScreenState extends State<RequestDetailScreen> {
           );
         },
       ),
-    );
-  }
-}
-
-class _DetailRow extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _DetailRow({required this.label, required this.value});
-
-  @override
-  Widget build(BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 3),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 96,
-            child: Text(
-              label,
-              style: const TextStyle(color: Color(0xFF64748B), fontSize: 13),
-            ),
-          ),
-          Expanded(
-            child: Text(
-              value,
-              style: const TextStyle(fontWeight: FontWeight.w500, fontSize: 13),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _PhotoGroup extends StatelessWidget {
-  final String title;
-  final List<RequestAttachment> photos;
-  final ApiClient apiClient;
-  final void Function(String url, String caption) onTap;
-
-  const _PhotoGroup({
-    required this.title,
-    required this.photos,
-    required this.apiClient,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          title,
-          style: const TextStyle(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: Color(0xFF475569),
-          ),
-        ),
-        const SizedBox(height: 6),
-        if (photos.isEmpty)
-          const Text(
-            'None attached.',
-            style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8)),
-          )
-        else
-          SizedBox(
-            height: 92,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
-              itemCount: photos.length,
-              separatorBuilder: (_, _) => const SizedBox(width: 8),
-              itemBuilder: (context, i) {
-                final photo = photos[i];
-                final url = apiClient.resolveMediaUrl(photo.imageUrl);
-                final label = photo.caption.isEmpty
-                    ? (photo.isBefore ? 'Before Photo' : 'After Photo')
-                    : photo.caption;
-                return GestureDetector(
-                  onTap: () => onTap(url, label),
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: Image.network(
-                      url,
-                      width: 92,
-                      height: 92,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, _, _) => Container(
-                        width: 92,
-                        height: 92,
-                        color: const Color(0xFFE2E8F0),
-                        child: const Icon(Icons.broken_image_outlined),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-          ),
-      ],
     );
   }
 }

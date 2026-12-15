@@ -8,7 +8,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   group('Model JSON deserialization', () {
-    test('AppUser parses role helpers correctly', () {
+    test('AppUser parses role helpers, avatarUrl, and initials correctly', () {
       final user = AppUser.fromJson({
         'id': 4,
         'username': 'requester1',
@@ -20,14 +20,30 @@ void main() {
         'role_display': 'Requester',
         'department': 'BSCS',
         'phone_number': '0917-000-0004',
+        'avatar': '/media/avatars/2026/12/alex.png',
         'is_active': true,
       });
 
       expect(user.id, 4);
       expect(user.fullName, 'Alex Garcia');
+      expect(user.initials, 'AG');
+      expect(user.avatarUrl, '/media/avatars/2026/12/alex.png');
       expect(user.isRequester, isTrue);
       expect(user.isTechnician, isFalse);
       expect(user.isAdmin, isFalse);
+
+      final noAvatarUser = AppUser.fromJson({
+        'id': 5,
+        'username': 'tech1',
+        'email': '',
+        'first_name': '',
+        'last_name': '',
+        'full_name': 'tech1',
+        'role': 'TECHNICIAN',
+        'avatar': '',
+      });
+      expect(noAvatarUser.avatarUrl, isNull);
+      expect(noAvatarUser.initials, 'TE');
     });
 
     test('Building, Room, and MaintenanceCategory parse cleanly', () {
@@ -79,6 +95,8 @@ void main() {
         'category_name': 'Plumbing',
         'requester': 4,
         'requester_name': 'Alex Garcia',
+        'requester_initials': 'AG',
+        'requester_avatar': '/media/avatars/2026/12/alex.png',
         'assigned_technician': 3,
         'assigned_technician_name': 'Carlo Reyes',
         'attachment_count': 1,
@@ -116,6 +134,10 @@ void main() {
       });
 
       expect(req.ticketNumber, 'REQ-2026-0003');
+      expect(req.requesterInitials, 'AG');
+      expect(req.requesterAvatarUrl, '/media/avatars/2026/12/alex.png');
+      expect(req.isOwnedBy(4), isTrue);
+      expect(req.isOwnedBy(99), isFalse);
       expect(req.canRequesterEdit, isFalse);
       expect(req.canRequesterAcknowledge, isTrue);
       expect(req.canTechnicianStartWork, isFalse);

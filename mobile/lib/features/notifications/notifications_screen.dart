@@ -1,7 +1,8 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:intl/intl.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
@@ -31,15 +32,19 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
   Widget build(BuildContext context) {
     final provider = context.watch<NotificationsProvider>();
     final dateFmt = DateFormat('MMM d, h:mm a');
+    final hasUnread = provider.unreadCount > 0;
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('Notifications'),
         actions: [
-          if (provider.unreadCount > 0)
-            TextButton(
-              onPressed: () => provider.markAllRead(),
-              child: const Text('Mark All Read'),
+          if (provider.notifications.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(right: 6),
+              child: TextButton(
+                onPressed: hasUnread ? () => provider.markAllRead() : null,
+                child: const Text('Mark All Read'),
+              ),
             ),
         ],
       ),
@@ -57,6 +62,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
           if (provider.notifications.isEmpty) {
             return RefreshIndicator(
+              color: AppTheme.primary,
               onRefresh: provider.loadNotifications,
               child: ListView(
                 children: const [
@@ -72,72 +78,120 @@ class _NotificationsScreenState extends State<NotificationsScreen> {
           }
 
           return RefreshIndicator(
+            color: AppTheme.primary,
             onRefresh: provider.loadNotifications,
-            child: ListView.separated(
-              padding: const EdgeInsets.all(12),
-              itemCount: provider.notifications.length,
-              separatorBuilder: (_, _) => const SizedBox(height: 8),
-              itemBuilder: (context, index) {
-                final item = provider.notifications[index];
-                return Card(
-                  color: item.isRead ? Colors.white : const Color(0xFFEFF6FF),
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                    leading: Icon(
-                      item.isRead
-                          ? Icons.notifications_none_rounded
-                          : Icons.notifications_active_rounded,
-                      color: item.isRead
-                          ? const Color(0xFF64748B)
-                          : const Color(0xFF1D4ED8),
-                    ),
-                    title: Text(
-                      item.title,
-                      style: TextStyle(
-                        fontWeight: item.isRead ? FontWeight.w500 : FontWeight.w700,
-                        fontSize: 14,
-                      ),
-                    ),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const SizedBox(height: 3),
-                        Text(item.message, style: const TextStyle(fontSize: 13)),
-                        const SizedBox(height: 4),
-                        Text(
-                          dateFmt.format(item.createdAt.toLocal()),
-                          style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
-                        ),
-                      ],
-                    ),
-                    trailing: item.serviceRequestId != null
-                        ? const Icon(Icons.chevron_right)
-                        : null,
-                    onTap: () async {
-                      await provider.markRead(item.id);
-                      if (!context.mounted) return;
-                      if (item.serviceRequestId != null) {
-                        final isTechnician =
-                            context.read<AuthProvider>().user?.isTechnician ?? false;
-                        await Navigator.of(context).push(
-                          MaterialPageRoute(
-                            builder: (_) => isTechnician
-                                ? TechnicianJobDetailScreen(
-                                    requestId: item.serviceRequestId!,
-                                  )
-                                : RequestDetailScreen(
-                                    requestId: item.serviceRequestId!,
-                                  ),
+            child: ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Card(
+                  clipBehavior: Clip.antiAlias,
+                  child: ListView.separated(
+                    shrinkWrap: true,
+                    physics: const NeverScrollableScrollPhysics(),
+                    itemCount: provider.notifications.length,
+                    separatorBuilder: (_, _) => const Divider(height: 1),
+                    itemBuilder: (context, index) {
+                      final item = provider.notifications[index];
+                      return InkWell(
+                        onTap: () async {
+                          await provider.markRead(item.id);
+                          if (!context.mounted) return;
+                          if (item.serviceRequestId != null) {
+                            final isTechnician =
+                                context.read<AuthProvider>().user?.isTechnician ??
+                                    false;
+                            await Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => isTechnician
+                                    ? TechnicianJobDetailScreen(
+                                        requestId: item.serviceRequestId!,
+                                      )
+                                    : RequestDetailScreen(
+                                        requestId: item.serviceRequestId!,
+                                      ),
+                              ),
+                            );
+                            if (context.mounted) {
+                              context.read<RequestsProvider>().loadRequests();
+                            }
+                          }
+                        },
+                        child: Container(
+                          color: item.isRead
+                              ? AppTheme.surface
+                              : AppTheme.primarySoft,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 13,
                           ),
-                        );
-                        if (context.mounted) {
-                          context.read<RequestsProvider>().loadRequests();
-                        }
-                      }
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.only(top: 5),
+                                child: Container(
+                                  width: 8,
+                                  height: 8,
+                                  decoration: BoxDecoration(
+                                    color: item.isRead
+                                        ? AppTheme.border
+                                        : AppTheme.primary,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      item.title,
+                                      style: TextStyle(
+                                        fontWeight: item.isRead
+                                            ? FontWeight.w500
+                                            : FontWeight.w600,
+                                        fontSize: 13.5,
+                                        color: AppTheme.inkPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      item.message,
+                                      style: const TextStyle(
+                                        fontSize: 13,
+                                        color: AppTheme.inkSecondary,
+                                        height: 1.4,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 5),
+                                    Text(
+                                      dateFmt.format(item.createdAt.toLocal()),
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppTheme.inkMuted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              if (item.serviceRequestId != null)
+                                const Padding(
+                                  padding: EdgeInsets.only(left: 8, top: 2),
+                                  child: Icon(
+                                    Icons.chevron_right,
+                                    size: 19,
+                                    color: AppTheme.inkMuted,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      );
                     },
                   ),
-                );
-              },
+                ),
+              ],
             ),
           );
         },

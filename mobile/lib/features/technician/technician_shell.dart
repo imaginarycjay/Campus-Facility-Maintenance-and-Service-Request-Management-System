@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/theme.dart';
 import '../../providers/notifications_provider.dart';
 import '../../providers/requests_provider.dart';
 import '../auth/profile_tab.dart';
@@ -40,41 +41,50 @@ class _TechnicianShellState extends State<TechnicianShell> {
           ProfileTab(),
         ],
       ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: _selectedIndex,
-        onDestinationSelected: (index) {
-          setState(() => _selectedIndex = index);
-          if (index == 0) {
-            context.read<RequestsProvider>().loadRequests();
-          } else if (index == 1) {
-            context.read<NotificationsProvider>().loadNotifications();
-          }
-        },
-        destinations: [
-          const NavigationDestination(
-            icon: Icon(Icons.build_outlined),
-            selectedIcon: Icon(Icons.build),
-            label: 'Jobs',
-          ),
-          NavigationDestination(
-            icon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text('$unreadCount'),
-              child: const Icon(Icons.notifications_outlined),
+      bottomNavigationBar: DecoratedBox(
+        decoration: const BoxDecoration(
+          border: Border(top: BorderSide(color: AppTheme.border)),
+        ),
+        child: NavigationBar(
+          selectedIndex: _selectedIndex,
+          onDestinationSelected: (index) {
+            setState(() => _selectedIndex = index);
+            if (index == 0) {
+              context.read<RequestsProvider>().loadRequests();
+            } else if (index == 1) {
+              context.read<NotificationsProvider>().loadNotifications();
+            }
+          },
+          destinations: [
+            const NavigationDestination(
+              icon: Icon(Icons.assignment_turned_in_outlined),
+              selectedIcon: Icon(Icons.assignment_turned_in),
+              label: 'Jobs',
             ),
-            selectedIcon: Badge(
-              isLabelVisible: unreadCount > 0,
-              label: Text('$unreadCount'),
-              child: const Icon(Icons.notifications),
+            NavigationDestination(
+              icon: Badge(
+                isLabelVisible: unreadCount > 0,
+                backgroundColor: AppTheme.primary,
+                textColor: Colors.white,
+                label: Text('$unreadCount'),
+                child: const Icon(Icons.notifications_outlined),
+              ),
+              selectedIcon: Badge(
+                isLabelVisible: unreadCount > 0,
+                backgroundColor: AppTheme.primary,
+                textColor: Colors.white,
+                label: Text('$unreadCount'),
+                child: const Icon(Icons.notifications),
+              ),
+              label: 'Alerts',
             ),
-            label: 'Alerts',
-          ),
-          const NavigationDestination(
-            icon: Icon(Icons.person_outline),
-            selectedIcon: Icon(Icons.person),
-            label: 'Profile',
-          ),
-        ],
+            const NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person),
+              label: 'Profile',
+            ),
+          ],
+        ),
       ),
     );
   }

@@ -48,6 +48,8 @@ class _LoginScreenState extends State<LoginScreen> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
             child: AuthCardFrame(
+              brandTagline:
+                  'di·or·thō·sis — Campus facility maintenance & service request management.',
               child: Form(
                 key: _formKey,
                 child: Column(

@@ -21,6 +21,7 @@ class RequestsProvider extends ChangeNotifier {
   bool _isOffline = false;
   String _selectedStatusFilter = '';
   String _searchQuery = '';
+  String _selectedScope = 'campus';
 
   RequestsProvider({required this.apiClient});
 
@@ -34,6 +35,7 @@ class RequestsProvider extends ChangeNotifier {
   bool get isOffline => _isOffline;
   String get selectedStatusFilter => _selectedStatusFilter;
   String get searchQuery => _searchQuery;
+  String get selectedScope => _selectedScope;
 
   void reset() {
     _requests = [];
@@ -41,7 +43,15 @@ class RequestsProvider extends ChangeNotifier {
     _isOffline = false;
     _selectedStatusFilter = '';
     _searchQuery = '';
+    _selectedScope = 'campus';
     notifyListeners();
+  }
+
+  void setScope(String scope) {
+    if (_selectedScope == scope) return;
+    _selectedScope = scope;
+    notifyListeners();
+    loadRequests();
   }
 
   void setStatusFilter(String status) {
@@ -64,6 +74,7 @@ class RequestsProvider extends ChangeNotifier {
       _requests = await apiClient.fetchRequests(
         status: _selectedStatusFilter.isEmpty ? null : _selectedStatusFilter,
         search: _searchQuery.isEmpty ? null : _searchQuery,
+        scope: _selectedScope,
       );
     } on ApiException catch (e) {
       _errorMessage = e.message;

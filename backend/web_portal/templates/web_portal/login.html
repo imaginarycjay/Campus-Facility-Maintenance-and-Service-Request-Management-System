@@ -14,61 +14,127 @@
   <link href="{% static 'web_portal/css/portal.css' %}" rel="stylesheet">
 </head>
 <body class="cf-auth-page">
-  <main class="cf-auth-card" aria-labelledby="auth-heading">
-    <div class="cf-auth-brand-bar">
-      {% include "web_portal/partials/brand_logo.html" with logo_size=26 %}
-    </div>
-
-    <div class="cf-auth-body">
-      <h1 class="cf-auth-title" id="auth-heading">Sign In</h1>
-      <p class="cf-auth-subtitle">Diortho Maintenance Administration Console</p>
-
-      {% if messages %}
-        {% for message in messages %}
-          <div class="alert alert-{{ message.tags|default:'info' }} py-2 px-3 mb-3" style="font-size: 13px;" role="alert">
-            {{ message }}
-          </div>
-        {% endfor %}
-      {% endif %}
-
-      <form method="post" novalidate>
-        {% csrf_token %}
-        {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
-
-        <div class="mb-3">
-          <label for="{{ form.username.id_for_label }}" class="cf-auth-label">Username</label>
-          {{ form.username }}
-          {% if form.username.errors %}
-            <div class="text-danger mt-1" style="font-size: 12px;">{{ form.username.errors|join:", " }}</div>
-          {% endif %}
+  <main class="cf-auth-card cf-auth-split" aria-labelledby="auth-heading">
+    <!-- Left Section: Diortho Brand Meaning & Operational Purpose -->
+    <section class="cf-auth-aside" aria-label="About Diortho">
+      <div class="cf-auth-aside-inner">
+        <div class="cf-auth-aside-brand">
+          {% include "web_portal/partials/brand_logo.html" with logo_size=28 %}
         </div>
 
-        <div class="mb-4">
-          <label for="{{ form.password.id_for_label }}" class="cf-auth-label">Password</label>
-          <div class="cf-password-wrap">
-            {{ form.password }}
-            <button type="button"
-                    class="cf-password-toggle"
-                    id="togglePasswordBtn"
-                    aria-label="Show password"
-                    aria-pressed="false">
-              <i class="bi bi-eye" id="togglePasswordIcon"></i>
-            </button>
+        <div class="cf-auth-aside-copy">
+          <div class="cf-auth-kicker">Campus Facility Operations</div>
+          <h2 class="cf-auth-headline">
+            Setting campus spaces right, with clarity and accountability.
+          </h2>
+
+          <div class="cf-auth-etymology">
+            <div class="cf-auth-etymology-term">
+              <span class="cf-auth-phonetic">di&middot;or&middot;th&#x14D;&middot;sis</span>
+              <span class="cf-auth-greek" lang="el">(&delta;&iota;&#x03CC;&rho;&theta;&omega;&sigma;&iota;&sigmaf;)</span>
+              <span class="cf-auth-etymology-gloss">&mdash; &ldquo;making straight; setting right; restoration.&rdquo;</span>
+            </div>
+            <p class="cf-auth-summary">
+              Diortho is the campus facility maintenance and service request management platform,
+              connecting everyday issue reporting with structured, verifiable repair.
+            </p>
           </div>
-          {% if form.password.errors %}
-            <div class="text-danger mt-1" style="font-size: 12px;">{{ form.password.errors|join:", " }}</div>
-          {% endif %}
         </div>
 
-        <button type="submit" class="btn btn-primary w-100 cf-auth-submit">
-          Sign In
-        </button>
-      </form>
+        <ol class="cf-auth-pillars">
+          <li class="cf-auth-pillar">
+            <span class="cf-auth-pillar-num cf-tabular">01</span>
+            <div>
+              <div class="cf-auth-pillar-title">Central Intake</div>
+              <div class="cf-auth-pillar-desc">Review maintenance requests submitted across campus buildings and rooms.</div>
+            </div>
+          </li>
+          <li class="cf-auth-pillar">
+            <span class="cf-auth-pillar-num cf-tabular">02</span>
+            <div>
+              <div class="cf-auth-pillar-title">Dispatch &amp; Tracking</div>
+              <div class="cf-auth-pillar-desc">Assign priorities and technicians with a complete, auditable status trail.</div>
+            </div>
+          </li>
+          <li class="cf-auth-pillar">
+            <span class="cf-auth-pillar-num cf-tabular">03</span>
+            <div>
+              <div class="cf-auth-pillar-title">Verified Resolution</div>
+              <div class="cf-auth-pillar-desc">Confirm completed repairs with before-and-after photo evidence and turnaround metrics.</div>
+            </div>
+          </li>
+        </ol>
 
-      <div class="cf-auth-footer">
-        Restricted to Maintenance Administrators. Requesters and Technicians sign in through the Diortho mobile app.
+        <div class="cf-auth-aside-footer">
+          Diortho &middot; Campus Facility Maintenance System
+        </div>
       </div>
-    </div>
+
+      <!-- Subtle architectural watermark of the 4-segment calibration ring -->
+      <svg class="cf-auth-watermark" viewBox="0 0 32 32" fill="none" aria-hidden="true">
+        <g fill="currentColor">
+          <path d="M17.50 9.98 L19.34 2.61 A13.8 13.8 0 0 1 29.39 12.66 L22.02 14.50 A6.2 6.2 0 0 0 17.50 9.98 Z"/>
+          <path d="M17.50 9.98 L19.34 2.61 A13.8 13.8 0 0 1 29.39 12.66 L22.02 14.50 A6.2 6.2 0 0 0 17.50 9.98 Z" transform="rotate(90 16 16)"/>
+          <path d="M17.50 9.98 L19.34 2.61 A13.8 13.8 0 0 1 29.39 12.66 L22.02 14.50 A6.2 6.2 0 0 0 17.50 9.98 Z" transform="rotate(180 16 16)"/>
+          <path d="M17.50 9.98 L19.34 2.61 A13.8 13.8 0 0 1 29.39 12.66 L22.02 14.50 A6.2 6.2 0 0 0 17.50 9.98 Z" transform="rotate(270 16 16)"/>
+        </g>
+      </svg>
+    </section>
+
+    <!-- Right Section: Maintenance Administrator Sign In Form -->
+    <section class="cf-auth-form-pane">
+      <div class="cf-auth-form-inner">
+        <div class="cf-auth-form-kicker">Administration Console</div>
+        <h1 class="cf-auth-title" id="auth-heading">Sign In</h1>
+        <p class="cf-auth-subtitle">Enter your administrator credentials to manage campus requests.</p>
+
+        {% if messages %}
+          {% for message in messages %}
+            <div class="alert alert-{{ message.tags|default:'info' }} py-2 px-3 mb-3" style="font-size: 13px;" role="alert">
+              {{ message }}
+            </div>
+          {% endfor %}
+        {% endif %}
+
+        <form method="post" novalidate>
+          {% csrf_token %}
+          {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+
+          <div class="mb-3">
+            <label for="{{ form.username.id_for_label }}" class="cf-auth-label">Username</label>
+            {{ form.username }}
+            {% if form.username.errors %}
+              <div class="text-danger mt-1" style="font-size: 12px;">{{ form.username.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <div class="mb-4">
+            <label for="{{ form.password.id_for_label }}" class="cf-auth-label">Password</label>
+            <div class="cf-password-wrap">
+              {{ form.password }}
+              <button type="button"
+                      class="cf-password-toggle"
+                      id="togglePasswordBtn"
+                      aria-label="Show password"
+                      aria-pressed="false">
+                <i class="bi bi-eye" id="togglePasswordIcon"></i>
+              </button>
+            </div>
+            {% if form.password.errors %}
+              <div class="text-danger mt-1" style="font-size: 12px;">{{ form.password.errors|join:", " }}</div>
+            {% endif %}
+          </div>
+
+          <button type="submit" class="btn btn-primary w-100 cf-auth-submit">
+            Sign In
+          </button>
+        </form>
+
+        <div class="cf-auth-footer">
+          Restricted to Maintenance Administrators. Requesters and Technicians sign in through the Diortho mobile app.
+        </div>
+      </div>
+    </section>
   </main>
 
   <script>

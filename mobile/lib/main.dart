@@ -11,7 +11,7 @@ import 'features/technician/technician_shell.dart';
 import 'providers/auth_provider.dart';
 import 'providers/notifications_provider.dart';
 import 'providers/requests_provider.dart';
-import 'widgets/campusfix_logo.dart';
+import 'widgets/diortho_logo.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -55,7 +55,7 @@ class CampusMaintenanceApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
-        title: 'CampusFix',
+        title: 'Diortho',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light(),
         home: const AuthRouter(),
@@ -78,7 +78,7 @@ class AuthRouter extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              CampusFixLogo(size: 32),
+              DiorthoLogo(size: 32),
               SizedBox(height: 20),
               SizedBox(
                 width: 22,
@@ -125,7 +125,7 @@ class AuthRouter extends StatelessWidget {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Signed in as ${user.fullName}. Maintenance Administrators manage queues, technician assignments, and reports through the CampusFix Web Portal.',
+                    'Signed in as ${user.fullName}. Maintenance Administrators manage queues, technician assignments, and reports through the Diortho Web Portal.',
                     style: const TextStyle(
                       color: AppTheme.inkSecondary,
                       fontSize: 13.5,

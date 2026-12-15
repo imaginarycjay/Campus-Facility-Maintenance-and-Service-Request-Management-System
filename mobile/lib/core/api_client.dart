@@ -162,6 +162,37 @@ class ApiClient {
     });
   }
 
+  Future<AppUser> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? department,
+    String? phoneNumber,
+    File? avatarFile,
+  }) async {
+    return _guard(() async {
+      final fields = <String, dynamic>{};
+      if (firstName != null) fields['first_name'] = firstName;
+      if (lastName != null) fields['last_name'] = lastName;
+      if (email != null) fields['email'] = email;
+      if (department != null) fields['department'] = department;
+      if (phoneNumber != null) fields['phone_number'] = phoneNumber;
+
+      dynamic payload = fields;
+      if (avatarFile != null) {
+        final fileName = avatarFile.path.split(Platform.pathSeparator).last;
+        fields['avatar'] = await MultipartFile.fromFile(
+          avatarFile.path,
+          filename: fileName,
+        );
+        payload = FormData.fromMap(fields);
+      }
+
+      final res = await _dio.patch('/api/auth/me/', data: payload);
+      return AppUser.fromJson(res.data as Map<String, dynamic>);
+    });
+  }
+
   // ---- Facilities ----
 
   Future<List<Building>> fetchBuildings() async {
@@ -200,6 +231,7 @@ class ApiClient {
   Future<List<ServiceRequest>> fetchRequests({
     String? status,
     String? search,
+    String? scope,
   }) async {
     return _guard(() async {
       final params = <String, dynamic>{};
@@ -208,6 +240,9 @@ class ApiClient {
       }
       if (search != null && search.trim().isNotEmpty) {
         params['search'] = search.trim();
+      }
+      if (scope != null && scope.isNotEmpty) {
+        params['scope'] = scope;
       }
       final res = await _dio.get('/api/requests/', queryParameters: params);
       return _extractList(res.data)

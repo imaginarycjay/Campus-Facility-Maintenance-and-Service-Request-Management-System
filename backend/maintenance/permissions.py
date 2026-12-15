@@ -34,7 +34,19 @@ class ServiceRequestPermission(BasePermission):
         if user.is_maintenance_admin:
             return True
 
-        if view.action in {"attachments", "transition"}:
+        if view.action == "attachments":
+            if request.method in SAFE_METHODS:
+                return (
+                    user.is_requester
+                    or obj.assigned_technician_id == user.id
+                )
+            # Fine-grained BEFORE/AFTER upload checks happen inside the action.
+            return (
+                obj.requester_id == user.id
+                or obj.assigned_technician_id == user.id
+            )
+
+        if view.action == "transition":
             # Fine-grained checks happen inside the action & service layer.
             return (
                 obj.requester_id == user.id
@@ -43,7 +55,7 @@ class ServiceRequestPermission(BasePermission):
 
         if request.method in SAFE_METHODS:
             return (
-                obj.requester_id == user.id
+                user.is_requester
                 or obj.assigned_technician_id == user.id
             )
 

@@ -84,6 +84,9 @@ class WebPortalTests(TestCase):
         login_page = self.client.get(reverse("portal-login"))
         self.assertEqual(login_page.status_code, 200)
         self.assertContains(login_page, "cf-auth-card")
+        self.assertContains(login_page, "cf-auth-split")
+        self.assertContains(login_page, "cf-auth-aside")
+        self.assertContains(login_page, "Central Intake")
         self.assertContains(login_page, "Diortho")
         self.assertContains(login_page, "diortho-favicon.svg")
         self.assertContains(login_page, "web_portal/css/portal.css")
@@ -307,12 +310,24 @@ class WebPortalTests(TestCase):
         self.assertGreater(
             Notification.objects.filter(recipient=self.admin, is_read=False).count(), 0
         )
+        self.assertNotContains(notif_page, 'aria-disabled="true"')
 
         mark_all = self.client.post(reverse("portal-notifications-read-all"))
         self.assertRedirects(mark_all, reverse("portal-notifications"))
         self.assertEqual(
             Notification.objects.filter(recipient=self.admin, is_read=False).count(), 0
         )
+
+        # Once all notifications are read, the Mark All as Read button is disabled
+        read_notif_page = self.client.get(reverse("portal-notifications"))
+        self.assertEqual(read_notif_page.status_code, 200)
+        self.assertContains(read_notif_page, 'disabled aria-disabled="true"')
+
+        # Posting mark-all-read with 0 unread flashes an informative message
+        second_mark_all = self.client.post(
+            reverse("portal-notifications-read-all"), follow=True
+        )
+        self.assertContains(second_mark_all, "All notifications are already read.")
 
     def test_admin_can_edit_buildings_rooms_and_categories(self):
         # Non-admin blocked

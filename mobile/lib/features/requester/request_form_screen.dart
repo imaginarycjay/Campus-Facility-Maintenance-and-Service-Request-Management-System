@@ -1,14 +1,16 @@
 import 'dart:io';
 
-import 'package:material_ui/material_ui.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/api_exception.dart';
+import '../../core/theme.dart';
 import '../../models/facility.dart';
 import '../../models/service_request.dart';
 import '../../providers/requests_provider.dart';
 import '../../widgets/state_views.dart';
+import '../auth/auth_widgets.dart';
 
 class RequestFormScreen extends StatefulWidget {
   final ServiceRequest? existingRequest;
@@ -213,152 +215,216 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
           }
 
           return SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(14),
             child: Form(
               key: _formKey,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
                   if (_submitError != null) ...[
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFFEE2E2),
-                        borderRadius: BorderRadius.circular(8),
-                        border: Border.all(color: const Color(0xFFF87171)),
-                      ),
-                      child: Text(
-                        _submitError!,
-                        style: const TextStyle(color: Color(0xFF991B1B), fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(height: 14),
+                    AuthAlertBanner(message: _submitError!),
+                    const SizedBox(height: 12),
                   ],
-                  DropdownButtonFormField<int>(
-                    initialValue: _selectedBuildingId,
-                    decoration: const InputDecoration(labelText: 'Building *'),
-                    items: provider.buildings
-                        .map(
-                          (b) => DropdownMenuItem<int>(
-                            value: b.id,
-                            child: Text(b.displayLabel, overflow: TextOverflow.ellipsis),
+
+                  // Section 1: Location
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Location',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.inkPrimary,
+                              letterSpacing: -0.15,
+                            ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: _onBuildingChanged,
-                    validator: (v) => v == null ? 'Select a building' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<int>(
-                    key: ValueKey('room-for-$_selectedBuildingId-${_rooms.length}'),
-                    initialValue: _selectedRoomId,
-                    decoration: InputDecoration(
-                      labelText: _loadingRooms ? 'Loading rooms...' : 'Room / Area *',
+                          const SizedBox(height: 12),
+                          const AuthFieldLabel('Building *'),
+                          DropdownButtonFormField<int>(
+                            initialValue: _selectedBuildingId,
+                            items: provider.buildings
+                                .map(
+                                  (b) => DropdownMenuItem<int>(
+                                    value: b.id,
+                                    child: Text(
+                                      b.displayLabel,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _onBuildingChanged,
+                            validator: (v) => v == null ? 'Select a building' : null,
+                          ),
+                          const SizedBox(height: 12),
+                          AuthFieldLabel(
+                            _loadingRooms ? 'Loading rooms...' : 'Room / Area *',
+                          ),
+                          DropdownButtonFormField<int>(
+                            key: ValueKey('room-for-$_selectedBuildingId-${_rooms.length}'),
+                            initialValue: _selectedRoomId,
+                            items: _rooms
+                                .map(
+                                  (r) => DropdownMenuItem<int>(
+                                    value: r.id,
+                                    child: Text(
+                                      r.displayLabel,
+                                      overflow: TextOverflow.ellipsis,
+                                    ),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: _loadingRooms
+                                ? null
+                                : (v) => setState(() => _selectedRoomId = v),
+                            validator: (v) => v == null ? 'Select a room' : null,
+                          ),
+                        ],
+                      ),
                     ),
-                    items: _rooms
-                        .map(
-                          (r) => DropdownMenuItem<int>(
-                            value: r.id,
-                            child: Text(r.displayLabel, overflow: TextOverflow.ellipsis),
-                          ),
-                        )
-                        .toList(),
-                    onChanged: _loadingRooms
-                        ? null
-                        : (v) => setState(() => _selectedRoomId = v),
-                    validator: (v) => v == null ? 'Select a room' : null,
                   ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<int>(
-                    initialValue: _selectedCategoryId,
-                    decoration: const InputDecoration(labelText: 'Maintenance Category *'),
-                    items: provider.categories
-                        .map(
-                          (c) => DropdownMenuItem<int>(
-                            value: c.id,
-                            child: Text(c.name),
+                  const SizedBox(height: 12),
+
+                  // Section 2: Issue Details
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const Text(
+                            'Issue Details',
+                            style: TextStyle(
+                              fontSize: 15,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.inkPrimary,
+                              letterSpacing: -0.15,
+                            ),
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) => setState(() => _selectedCategoryId = v),
-                    validator: (v) => v == null ? 'Select a category' : null,
-                  ),
-                  const SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    initialValue: _selectedPriority,
-                    decoration: const InputDecoration(labelText: 'Priority'),
-                    items: _priorities
-                        .map(
-                          (p) => DropdownMenuItem<String>(
-                            value: p.$1,
-                            child: Text(p.$2),
+                          const SizedBox(height: 12),
+                          const AuthFieldLabel('Maintenance Category *'),
+                          DropdownButtonFormField<int>(
+                            initialValue: _selectedCategoryId,
+                            items: provider.categories
+                                .map(
+                                  (c) => DropdownMenuItem<int>(
+                                    value: c.id,
+                                    child: Text(c.name),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) => setState(() => _selectedCategoryId = v),
+                            validator: (v) => v == null ? 'Select a category' : null,
                           ),
-                        )
-                        .toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _selectedPriority = v);
-                    },
-                  ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _titleCtrl,
-                    decoration: const InputDecoration(
-                      labelText: 'Issue Title *',
-                      hintText: 'e.g., Broken projector HDMI port',
+                          const SizedBox(height: 12),
+                          const AuthFieldLabel('Priority'),
+                          DropdownButtonFormField<String>(
+                            initialValue: _selectedPriority,
+                            items: _priorities
+                                .map(
+                                  (p) => DropdownMenuItem<String>(
+                                    value: p.$1,
+                                    child: Text(p.$2),
+                                  ),
+                                )
+                                .toList(),
+                            onChanged: (v) {
+                              if (v != null) setState(() => _selectedPriority = v);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          const AuthFieldLabel('Issue Title *'),
+                          TextFormField(
+                            controller: _titleCtrl,
+                            decoration: const InputDecoration(
+                              hintText: 'e.g., Broken projector HDMI port',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Enter a short title'
+                                : null,
+                          ),
+                          const SizedBox(height: 12),
+                          const AuthFieldLabel('Description *'),
+                          TextFormField(
+                            controller: _descCtrl,
+                            maxLines: 4,
+                            decoration: const InputDecoration(
+                              hintText:
+                                  'Describe the exact concern and location inside the room...',
+                            ),
+                            validator: (v) => (v == null || v.trim().isEmpty)
+                                ? 'Describe the issue'
+                                : null,
+                          ),
+                        ],
+                      ),
                     ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Enter a short title' : null,
                   ),
-                  const SizedBox(height: 14),
-                  TextFormField(
-                    controller: _descCtrl,
-                    maxLines: 4,
-                    decoration: const InputDecoration(
-                      labelText: 'Description *',
-                      hintText: 'Describe the exact concern and location inside the room...',
-                      alignLabelWithHint: true,
-                    ),
-                    validator: (v) =>
-                        (v == null || v.trim().isEmpty) ? 'Describe the issue' : null,
-                  ),
+
+                  // Section 3: Before Photo
                   if (!widget.isEditing) ...[
-                    const SizedBox(height: 18),
+                    const SizedBox(height: 12),
                     Card(
                       child: Padding(
-                        padding: const EdgeInsets.all(14),
+                        padding: const EdgeInsets.all(16),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             const Text(
-                              'Before Photo (Optional Evidence)',
-                              style: TextStyle(fontWeight: FontWeight.w600, fontSize: 14),
+                              'Before Photo (Optional)',
+                              style: TextStyle(
+                                fontWeight: FontWeight.w600,
+                                fontSize: 15,
+                                color: AppTheme.inkPrimary,
+                                letterSpacing: -0.15,
+                              ),
                             ),
-                            const SizedBox(height: 10),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Attach a photo showing the reported issue for faster triage.',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppTheme.inkSecondary,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
                             if (_beforePhoto != null) ...[
-                              ClipRRect(
-                                borderRadius: BorderRadius.circular(8),
+                              Container(
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(color: AppTheme.border),
+                                ),
+                                clipBehavior: Clip.antiAlias,
                                 child: Image.file(
                                   _beforePhoto!,
-                                  height: 180,
+                                  height: 184,
                                   width: double.infinity,
                                   fit: BoxFit.cover,
                                 ),
                               ),
-                              const SizedBox(height: 10),
+                              const SizedBox(height: 12),
+                              const AuthFieldLabel('Photo Caption (optional)'),
                               TextField(
                                 controller: _captionCtrl,
                                 decoration: const InputDecoration(
-                                  labelText: 'Photo Caption (optional)',
+                                  hintText: 'Brief note about this photo',
                                   isDense: true,
                                 ),
                               ),
                               const SizedBox(height: 8),
-                              TextButton.icon(
-                                onPressed: () => setState(() => _beforePhoto = null),
-                                icon: const Icon(Icons.delete_outline, color: Color(0xFFDC2626)),
-                                label: const Text(
-                                  'Remove Photo',
-                                  style: TextStyle(color: Color(0xFFDC2626)),
+                              Align(
+                                alignment: Alignment.centerLeft,
+                                child: TextButton.icon(
+                                  onPressed: () => setState(() => _beforePhoto = null),
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppTheme.danger,
+                                  ),
+                                  icon: const Icon(Icons.delete_outline, size: 18),
+                                  label: const Text('Remove Photo'),
                                 ),
                               ),
                             ] else
@@ -367,7 +433,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                                   Expanded(
                                     child: OutlinedButton.icon(
                                       onPressed: () => _pickPhoto(ImageSource.camera),
-                                      icon: const Icon(Icons.camera_alt_outlined),
+                                      icon: const Icon(Icons.camera_alt_outlined, size: 18),
                                       label: const Text('Camera'),
                                     ),
                                   ),
@@ -375,7 +441,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                                   Expanded(
                                     child: OutlinedButton.icon(
                                       onPressed: () => _pickPhoto(ImageSource.gallery),
-                                      icon: const Icon(Icons.photo_library_outlined),
+                                      icon: const Icon(Icons.photo_library_outlined, size: 18),
                                       label: const Text('Gallery'),
                                     ),
                                   ),
@@ -386,13 +452,14 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                       ),
                     ),
                   ],
-                  const SizedBox(height: 22),
+
+                  const SizedBox(height: 18),
                   FilledButton(
                     onPressed: provider.isSubmitting ? null : _submit,
                     child: provider.isSubmitting
                         ? const SizedBox(
-                            height: 20,
-                            width: 20,
+                            height: 18,
+                            width: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
                               color: Colors.white,
@@ -400,6 +467,7 @@ class _RequestFormScreenState extends State<RequestFormScreen> {
                           )
                         : Text(widget.isEditing ? 'Save Changes' : 'Submit Request'),
                   ),
+                  const SizedBox(height: 20),
                 ],
               ),
             ),

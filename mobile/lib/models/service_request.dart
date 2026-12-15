@@ -90,6 +90,8 @@ class ServiceRequest {
   final String categoryName;
   final int requesterId;
   final String requesterName;
+  final String requesterInitials;
+  final String? requesterAvatarUrl;
   final int? assignedTechnicianId;
   final String? assignedTechnicianName;
   final int attachmentCount;
@@ -123,6 +125,8 @@ class ServiceRequest {
     required this.categoryName,
     required this.requesterId,
     required this.requesterName,
+    this.requesterInitials = '?',
+    this.requesterAvatarUrl,
     required this.assignedTechnicianId,
     required this.assignedTechnicianName,
     required this.attachmentCount,
@@ -138,6 +142,8 @@ class ServiceRequest {
     this.attachments = const [],
     this.statusHistory = const [],
   });
+
+  bool isOwnedBy(int? userId) => userId != null && requesterId == userId;
 
   bool get canRequesterEdit => status == 'SUBMITTED';
   bool get canRequesterAcknowledge => status == 'COMPLETED';
@@ -159,6 +165,22 @@ class ServiceRequest {
     final rawHistory = json['status_history'] as List<dynamic>? ?? const [];
     final rawAllowed = json['allowed_next_statuses'] as List<dynamic>? ?? const [];
 
+    final requesterName = (json['requester_name'] ?? '') as String;
+    final rawInitials = (json['requester_initials'] as String?)?.trim();
+    final rawAvatar = (json['requester_avatar'] as String?)?.trim();
+
+    String fallbackInitials(String name) {
+      final parts = name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty).toList();
+      if (parts.length >= 2) {
+        return '${parts.first[0]}${parts.last[0]}'.toUpperCase();
+      }
+      if (parts.isNotEmpty) {
+        final s = parts.first;
+        return s.substring(0, s.length >= 2 ? 2 : 1).toUpperCase();
+      }
+      return '?';
+    }
+
     return ServiceRequest(
       id: (json['id'] as num).toInt(),
       ticketNumber: (json['ticket_number'] ?? '') as String,
@@ -174,7 +196,11 @@ class ServiceRequest {
       categoryId: (json['category'] as num).toInt(),
       categoryName: (json['category_name'] ?? '') as String,
       requesterId: (json['requester'] as num).toInt(),
-      requesterName: (json['requester_name'] ?? '') as String,
+      requesterName: requesterName,
+      requesterInitials: (rawInitials != null && rawInitials.isNotEmpty)
+          ? rawInitials
+          : fallbackInitials(requesterName),
+      requesterAvatarUrl: (rawAvatar != null && rawAvatar.isNotEmpty) ? rawAvatar : null,
       assignedTechnicianId: (json['assigned_technician'] as num?)?.toInt(),
       assignedTechnicianName: json['assigned_technician_name'] as String?,
       attachmentCount: (json['attachment_count'] as num?)?.toInt() ?? rawAttachments.length,

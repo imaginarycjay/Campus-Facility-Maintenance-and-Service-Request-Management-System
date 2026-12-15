@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/api_client.dart';
@@ -152,6 +154,38 @@ class AuthProvider extends ChangeNotifier {
     _sessionExpiredMessage = null;
     _status = AuthStatus.unauthenticated;
     notifyListeners();
+  }
+
+  Future<String?> updateProfile({
+    String? firstName,
+    String? lastName,
+    String? email,
+    String? department,
+    String? phoneNumber,
+    File? avatarFile,
+  }) async {
+    _isBusy = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    try {
+      _user = await apiClient.updateProfile(
+        firstName: firstName?.trim(),
+        lastName: lastName?.trim(),
+        email: email?.trim(),
+        department: department?.trim(),
+        phoneNumber: phoneNumber?.trim(),
+        avatarFile: avatarFile,
+      );
+      _isBusy = false;
+      notifyListeners();
+      return null;
+    } on ApiException catch (e) {
+      _errorMessage = e.message;
+      _isBusy = false;
+      notifyListeners();
+      return e.message;
+    }
   }
 
   Future<void> updateBaseUrl(String newUrl) async {

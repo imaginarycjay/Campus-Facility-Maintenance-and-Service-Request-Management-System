@@ -80,6 +80,8 @@ class ServiceRequestListSerializer(serializers.ModelSerializer):
     building_name = serializers.CharField(source="room.building.name", read_only=True)
     category_name = serializers.CharField(source="category.name", read_only=True)
     requester_name = serializers.CharField(source="requester.full_name", read_only=True)
+    requester_initials = serializers.CharField(source="requester.initials", read_only=True)
+    requester_avatar = serializers.SerializerMethodField()
     assigned_technician_name = serializers.SerializerMethodField()
     attachment_count = serializers.IntegerField(source="attachments.count", read_only=True)
 
@@ -101,6 +103,8 @@ class ServiceRequestListSerializer(serializers.ModelSerializer):
             "category_name",
             "requester",
             "requester_name",
+            "requester_initials",
+            "requester_avatar",
             "assigned_technician",
             "assigned_technician_name",
             "attachment_count",
@@ -111,6 +115,14 @@ class ServiceRequestListSerializer(serializers.ModelSerializer):
     @extend_schema_field(serializers.CharField())
     def get_room_label(self, obj) -> str:
         return str(obj.room)
+
+    @extend_schema_field(serializers.CharField(allow_null=True))
+    def get_requester_avatar(self, obj):
+        if not obj.requester.avatar:
+            return None
+        request = self.context.get("request")
+        url = obj.requester.avatar.url
+        return request.build_absolute_uri(url) if request else url
 
     @extend_schema_field(serializers.CharField(allow_null=True))
     def get_assigned_technician_name(self, obj):
